@@ -3419,6 +3419,7 @@
 
   function selectResort(rk) {
     activeResort = rk;
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('x6_resort', rk); } catch (e) {}
     document.querySelectorAll('.rtab').forEach(b => b.classList.toggle('active', b.getAttribute('data-resort') === rk));
     document.querySelectorAll('.resort-panel').forEach(p => p.classList.toggle('active', p.getAttribute('data-panel') === rk));
     document.querySelectorAll('.info-panel').forEach(p => p.classList.toggle('active', p.getAttribute('data-panel-info') === rk));
@@ -3849,6 +3850,7 @@
   const VIEW_IDS = { dash: 'dashView', fav: 'favView', cmp: 'cmpView', rec: 'recView' };
   const NAV_IDS = { dash: 'navDash', fav: 'navFav', cmp: 'navCmp', rec: 'navRec' };
   function showView(name) {
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('x6_view', name); } catch (e) {}
     Object.keys(VIEW_IDS).forEach(k => {
       const el = document.getElementById(VIEW_IDS[k]);
       if (!el) return;
@@ -3969,19 +3971,57 @@
     }
   });
 
+  /* 화면 껍데기(슬로프 현황·공지)까지 서버 최신본으로 다시 받는다.
+     앱을 백그라운드에 켜 둔 채 다시 열면 HTML 이 예전 상태로 남아 있을 수 있어(12/19 화면이 12/20 에도 보임)
+     🔄 를 누르면 날씨와 함께 껍데기도 새로 받는다. */
+  async function hardReloadShell(btn) {
+    try {
+      if (typeof location === 'undefined') return;
+      if (/(^|\.)github\.io$/i.test(location.hostname || '') && /^https?:$/.test(location.protocol)) {
+        /* 1) 서비스 워커가 최신 sw.js(v2, 화면은 no-store 로 받음)를 쓰게 갱신 */
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update().catch(() => null)));
+          }
+        } catch (e) {}
+        /* 2) 이 앱의 옛 화면 캐시(x6-ski-*)만 지운다. 같은 출처의 다른 앱 캐시는 건드리지 않는다. */
+        try {
+          if (typeof caches !== 'undefined' && caches.keys) {
+            const keys = await caches.keys();
+            await Promise.all(keys.filter(k => k.indexOf('x6-ski') === 0).map(k => caches.delete(k)));
+          }
+        } catch (e) {}
+        /* 3) 캐시를 우회하는 새 주소(_r=시각)로 이동 — location.reload() 는 HTTP/SW 캐시를 탈 수 있다 */
+        const u = new URL(location.href);
+        u.searchParams.set('_r', String(Date.now()));
+        location.replace(u.toString());
+        return;
+      }
+      /* Pickle 미니앱 등 GitHub Pages 가 아닌 곳은 일반 새로고침 */
+      if (location.reload) { location.reload(); return; }
+    } catch (e) {}
+    if (btn) { btn.disabled = false; btn.textContent = '🔄'; }
+  }
+
   document.getElementById('refreshBtn').addEventListener('click', async () => {
     const btn = document.getElementById('refreshBtn');
     btn.disabled = true;
     btn.textContent = '⏳ 불러오는 중...';
+    let ok = false;
     try {
       const json = await loadAllWeather(true);
       lastWeatherData = (json && json.resorts) || {};
+      /* 하나라도 예보를 받았으면 온라인으로 본다 — 오프라인에서 캐시를 지우고 다시 열지 않게 */
+      ok = Object.keys(lastWeatherData).some(k => lastWeatherData[k] && !lastWeatherData[k].error);
       /* 월~일 비교표도 새 예보로 다시 받는다 */
       Object.keys(weekHoursCache).forEach(k => { delete weekHoursCache[k]; });
       if (document.getElementById('cmpView').classList.contains('active')) loadCompareWeather();
       renderWeatherPanel();
     } catch {}
-    finally { btn.disabled = false; btn.textContent = '🔄'; }
+    /* 날씨를 받은 뒤 화면 껍데기(슬로프 현황·공지)도 최신본으로 다시 받는다 */
+    if (ok) await hardReloadShell(btn);
+    btn.disabled = false; btn.textContent = '🔄';
   });
 
   document.getElementById('slopeModalClose').addEventListener('click', () => {
@@ -4083,6 +4123,16 @@
   } else {
     loadAllWeather().then(j => { lastWeatherData = (j && j.resorts) || {}; renderWeatherPanel(); }).catch(() => {});
   }
+
+  /* 🔄 로 화면을 다시 받아도 보던 스키장·탭을 그대로 이어서 본다(누를 때마다 sessionStorage 에 기록) */
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const savedResort = sessionStorage.getItem('x6_resort');
+      if (savedResort && RESORT_NAMES[savedResort] && savedResort !== 'yongpyong') selectResort(savedResort);
+      const savedView = sessionStorage.getItem('x6_view');
+      if (savedView && VIEW_IDS[savedView] && savedView !== 'dash') showView(savedView);
+    }
+  } catch (e) {}
 
   /* ---------- 최상단 롤링 공지 티커 ----------
      실제 소식(공지·인스타·운영 변동) 가운데 '최근 48시간' 것만 최신 6건까지 상단에 띄운다.
@@ -4369,13 +4419,25 @@
 </script>
 <script>
   // PWA: 홈 화면 설치 + 오프라인 껍데기. 파일로 열었을 때는 등록하지 않는다.
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        console.warn('serviceWorker 등록 실패', err);
+  (function () {
+    // 🔄 새로고침 때 붙인 캐시 회피 파라미터(_r)는 새 화면이 뜨면 주소에서 지운다
+    try {
+      if (/^https?:$/.test(location.protocol)) {
+        const u = new URL(location.href);
+        if (u.searchParams.has('_r')) {
+          u.searchParams.delete('_r');
+          history.replaceState(null, '', u.pathname + u.search + u.hash);
+        }
+      }
+    } catch (e) {}
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('serviceWorker 등록 실패', err);
+        });
       });
-    });
-  }
+    }
+  })();
 </script>
 </body>
 </html>
