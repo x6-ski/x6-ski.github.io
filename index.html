@@ -3987,7 +3987,7 @@
     try {
       if (typeof location === 'undefined') return;
       if (/(^|\.)github\.io$/i.test(location.hostname || '') && /^https?:$/.test(location.protocol)) {
-        /* 1) 서비스 워커가 최신 sw.js(v2, 화면은 no-store 로 받음)를 쓰게 갱신 */
+        /* 1) 서비스 워커가 최신 sw.js(v3: 캐시 즉시 표시 + 뒤에서 최신 확인)를 쓰게 갱신 */
         try {
           if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
             const regs = await navigator.serviceWorker.getRegistrations();
@@ -4445,6 +4445,52 @@
           console.warn('serviceWorker 등록 실패', err);
         });
       });
+      /* 서비스 워커(sw.js v3)가 "서버 화면이 캐시보다 새롭다"고 알리면(X6_SHELL_UPDATED)
+         화면을 강제로 바꾸지 않고 🔄 버튼의 빨간 점 배지 + 가벼운 토스트로만 안내한다.
+         서비스 워커가 이미 새 화면을 캐시에 넣어 두었으므로, 토스트를 누르면(일반 새로고침)
+         곧바로 새 화면이 뜨고, 그냥 닫아도 다음에 열 때 새 화면이 즉시 뜬다. */
+      (function () {
+        var shown = false;
+        function dismissToast(t) {
+          if (!t) return;
+          t.style.opacity = '0';
+          setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 220);
+        }
+        function showShellUpdated() {
+          if (shown) return;
+          shown = true;
+          var btn = document.getElementById('refreshBtn');
+          if (btn && !document.getElementById('shellUpdateDot')) {
+            try {
+              if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative';
+              var dot = document.createElement('span');
+              dot.id = 'shellUpdateDot';
+              dot.setAttribute('aria-hidden', 'true');
+              dot.style.cssText = 'position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px rgba(15,23,42,.9);pointer-events:none;';
+              btn.appendChild(dot);
+              btn.setAttribute('title', '새 소식 반영됨 — 눌러서 새로고침');
+            } catch (e) {}
+          }
+          if (document.getElementById('shellUpdateToast')) return;
+          var t = document.createElement('button');
+          t.id = 'shellUpdateToast';
+          t.type = 'button';
+          t.textContent = '새 소식 반영됨 · 새로고침';
+          t.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9990;border:1px solid #3b82f6;border-radius:999px;padding:10px 16px;background:rgba(15,23,42,.95);color:#fff;font-size:13.5px;font-weight:700;line-height:1;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;transition:opacity .2s;font-family:inherit;';
+          t.addEventListener('click', function () {
+            dismissToast(t);
+            try { location.reload(); } catch (e) {}
+          });
+          document.body.appendChild(t);
+          setTimeout(function () { dismissToast(t); }, 12000);
+        }
+        if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+          navigator.serviceWorker.addEventListener('message', function (ev) {
+            var d = ev && ev.data;
+            if (d && d.type === 'X6_SHELL_UPDATED') showShellUpdated();
+          });
+        }
+      })();
     }
   })();
 </script>
