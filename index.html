@@ -4331,6 +4331,18 @@
     const body = document.getElementById('ntBody');
     const countEl = document.getElementById('ntCount');
     if (!root || !body || !countEl) return;
+    /* 자동 현황 오버레이가 새 공지를 끼워 넣은 뒤 이 함수를 다시 부를 수 있게 한다. */
+    if (typeof window !== 'undefined') window.__x6RefreshNoticeTicker = initNoticeTicker;
+    if (root.__x6TickerCleanup) { try { root.__x6TickerCleanup(); } catch (e) {} }
+    if (body.innerHTML !== undefined) body.innerHTML = '';
+    if (countEl.style) countEl.style.display = '';
+    const __tkHandlers = [];
+    root.__x6TickerCleanup = function () {
+      try { stop(); } catch (e) {}
+      __tkHandlers.forEach(function (h) { try { h[0].removeEventListener(h[1], h[2]); } catch (e) {} });
+      __tkHandlers.length = 0;
+    };
+    function __tkOn(target, type, fn) { try { target.addEventListener(type, fn); } catch (e) {} __tkHandlers.push([target, type, fn]); }
 
     const SHORT = { yongpyong: '용평', alpensia: '알펜시아', high1: '하이원', wellihilli: '웰리힐리', elysian: '엘리시안', jisan: '지산' };
     const badgeEl = root.querySelector('.nt-badge');
@@ -4401,6 +4413,9 @@
     try {
       saved.prevSeen = parseInt(localStorage.getItem(SEEN_KEY) || '0', 10) || 0;
     } catch (e) { /* 저장소를 못 쓰면 첫 접속과 같게 처리 */ }
+    // 재실행(자동 공지 반영) 때는 첫 로드 때의 기준 시각을 유지해 '새 소식' 점이 사라지지 않게 한다
+    if (typeof root.__x6TickerSeenAt === 'number') saved.prevSeen = root.__x6TickerSeenAt;
+    else root.__x6TickerSeenAt = saved.prevSeen;
     // '새 소식' 점 기준 — 직전 접속 시각(첫 접속이면 24시간 전).
     // 표시 목록(항상 최신 6건)은 이 기준과 무관하고, 점 표시만 이 기준으로 판단한다.
     const newRefTs = saved.prevSeen > 0 ? saved.prevSeen : NOW - FIRST_VISIT_WINDOW;
@@ -4571,11 +4586,11 @@
       catch (e) { sec.scrollIntoView(); }
     }
 
-    body.addEventListener('click', function () { jumpTo(items[cur]); });
-    countEl.addEventListener('click', function () { show(cur + 1); start(); });
-    root.addEventListener('mouseenter', stop);
-    root.addEventListener('mouseleave', start);
-    document.addEventListener('visibilitychange', function () {
+    __tkOn(body, 'click', function () { jumpTo(items[cur]); });
+    __tkOn(countEl, 'click', function () { show(cur + 1); start(); });
+    __tkOn(root, 'mouseenter', stop);
+    __tkOn(root, 'mouseleave', start);
+    __tkOn(document, 'visibilitychange', function () {
       if (document.hidden) stop();
       else start();
     });
@@ -4591,6 +4606,137 @@
     setCount();
     els[0].classList.add('is-show');
     start();
+  })();
+  /* ---------- 자동 현황 오버레이 (GitHub Actions → data/status.json) ----------
+     scripts/update_x6.py 가 매시간 공식 페이지에서 확인해 커밋하는 data/status.json 을 읽어
+     슬로프·리프트 오픈 칩, 오픈 요약(slope-bar), 확인 시각, 점검 글, 새 공지를 화면에 덮어쓴다.
+     data/status.json 이 없으면(미니앱·파일 열기·오프라인) 아무 것도 바꾸지 않는다. */
+  (function initStatusOverlay() {
+    if (typeof fetch !== 'function') return;
+    var p;
+    try { p = fetch('data/status.json', { cache: 'no-store' }); } catch (e) { return; }
+    if (!p || typeof p.then !== 'function') return;
+    p.then(function (res) {
+      if (!res || !res.ok) return null;
+      return res.json();
+    }).then(function (j) {
+      if (!j || j.v !== 1 || !j.resorts || typeof j.resorts !== 'object') return;
+      applyStatus(j);
+    }).catch(function () {});
+
+    function has(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function makeNotice(n) {
+      var a = document.createElement('a');
+      a.className = 'news-item';
+      a.setAttribute('data-ts', n.ts || '');
+      if (n.side) a.setAttribute('data-side', '1');
+      a.setAttribute('href', n.url);
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+      a.innerHTML = '<span class="news-date warn">' + esc(n.label || '공지') + '</span>' +
+        '<div><strong>새 공지 — 「' + esc(n.title) + '」</strong> · 공식 공지 목록에서 자동 추가 — 세부 내용은 원문 확인</div>' +
+        '<span class="news-go" aria-hidden="true">↗</span>';
+      return a;
+    }
+
+    function applyStatus(j) {
+      var label = j.label || '';
+      if (label) {
+        var sb = document.querySelector('.sync-bar strong');
+        if (sb) sb.textContent = label;
+        var sub = document.querySelector('#newsSection .sec-sub');
+        if (sub) sub.textContent = label + ' 기준 · 누르면 채널 이동';
+      }
+      var changed = false;
+      Object.keys(j.resorts).forEach(function (rk) {
+        var rs = j.resorts[rk] || {};
+        if (rs.slopes && RESORT_SLOPES[rk]) {
+          RESORT_SLOPES[rk].forEach(function (g) {
+            (g.items || []).forEach(function (s) {
+              if (has(rs.slopes, s.n)) {
+                var v = rs.slopes[s.n] || {};
+                var open = !!(v.day || v.night);
+                if (!!s.open !== open) changed = true;
+                s.open = open;
+              }
+            });
+          });
+        }
+        if (rs.lifts && RESORT_LIFTS[rk]) {
+          (RESORT_LIFTS[rk].status || []).forEach(function (g) {
+            (g.items || []).forEach(function (it) {
+              if (has(rs.lifts, it.n) && LIFT_STATUS[rs.lifts[it.n]]) {
+                if (it.st !== rs.lifts[it.n]) changed = true;
+                it.st = rs.lifts[it.n];
+              }
+            });
+          });
+        }
+        if (rs.bar_html) {
+          var panel = document.querySelector('.resort-panel[data-panel="' + rk + '"]');
+          var bar = panel ? panel.querySelector('.slope-bar') : null;
+          if (bar) bar.innerHTML = rs.bar_html;
+        }
+        var feed = document.querySelector('.news-panel[data-panel-news="' + rk + '"] .news-feed');
+        if (feed && feed.querySelector) {
+          if (rs.routine) {
+            var rt = feed.querySelector('a.news-item[data-routine="1"]');
+            if (rt) {
+              if (rs.routine.ts) rt.setAttribute('data-ts', rs.routine.ts);
+              if (rs.routine.href) rt.setAttribute('href', rs.routine.href);
+              var dl = rt.querySelector('.news-date');
+              if (dl && rs.routine.date) dl.textContent = rs.routine.date;
+              var dv = rt.querySelector('div');
+              if (dv) dv.innerHTML = '<strong>' + esc(rs.routine.title || '') + '</strong> · ' + esc(rs.routine.body || '');
+            }
+          }
+          if (rs.notices && rs.notices.length) {
+            var seenHref = {}, seenIds = {}, seenTitle = [];
+            var old = feed.querySelectorAll ? feed.querySelectorAll('a.news-item') : [];
+            Array.prototype.forEach.call(old, function (a) {
+              var h = a.getAttribute('href') || '';
+              if (h) {
+                seenHref[h] = 1;
+                var im = /(?:noticeId|nttId|nttNo|seq)=(\d+)|customer-notice-details\/(\d+)/.exec(h);
+                if (im) seenIds[im[1] || im[2]] = 1;
+              }
+              var st = a.querySelector ? a.querySelector('div strong') : null;
+              if (st && st.textContent) seenTitle.push(String(st.textContent).trim());
+            });
+            var added = 0;
+            for (var i = rs.notices.length - 1; i >= 0; i--) {
+              var n = rs.notices[i] || {};
+              if (!n.url || seenHref[n.url]) continue;
+              if (n.id && seenIds[String(n.id)]) continue;
+              var t = String(n.title || '').trim();
+              if (!t) continue;
+              var dup = false;
+              for (var k = 0; k < seenTitle.length; k++) {
+                if (seenTitle[k].indexOf(t) >= 0 || (t.length > 8 && seenTitle[k].indexOf(t.slice(0, 12)) >= 0)) { dup = true; break; }
+              }
+              if (dup) continue;
+              if (feed.insertBefore) {
+                feed.insertBefore(makeNotice(n), feed.firstChild);
+                added++;
+                seenHref[n.url] = 1;
+              }
+            }
+            if (added) changed = true;
+          }
+        }
+      });
+      if (typeof renderSlopes === 'function') renderSlopes();
+      if (typeof renderLifts === 'function') renderLifts();
+      if (typeof renderRecommendations === 'function') renderRecommendations();
+      if (changed && typeof window !== 'undefined' && typeof window.__x6RefreshNoticeTicker === 'function') {
+        try { window.__x6RefreshNoticeTicker(); } catch (e) {}
+      }
+    }
   })();
 </script>
 <script>
