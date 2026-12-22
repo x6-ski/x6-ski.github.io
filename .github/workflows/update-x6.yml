@@ -1,0 +1,49 @@
+name: X6+ 공식 현황 자동 갱신
+
+# 매시간 정각(KST도 정각 — 한국 시간은 UTC+9 정시라 cron 도 정각)에 6개 스키장 공식
+# 슬로프·리프트 현황과 공지 목록을 확인해 data/status.json 을 갱신한다.
+# 실제 변동이 있을 때만 커밋·푸시하고, 운영 변동(슬로프/리프트 오픈·마감 등)은
+# ntfy 로 알린다(알림은 x6-ski/x6-ski.github.io 저장소에서만 1번 보낸다).
+# 수동 실행: Actions 탭 → "X6+ 공식 현황 자동 갱신" → Run workflow
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: x6-status-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 공식 현황 수집 (6개 스키장)
+        env:
+          X6_NTFY_TOPIC: ${{ secrets.X6_NTFY_TOPIC }}
+          X6_NOTIFY: ${{ github.repository == 'x6-ski/x6-ski.github.io' && '1' || '0' }}
+        run: python3 scripts/update_x6.py
+
+      - name: 변동 시 커밋·푸시
+        run: |
+          if [ -z "$(git status --porcelain data/)" ]; then
+            echo "변동 없음 — 커밋하지 않음"
+            exit 0
+          fi
+          git config user.name "x6-ski-bot"
+          git config user.email "x6-ski-bot@users.noreply.github.com"
+          git add data/status.json data/state.json
+          git commit -m "x6-ski: 공식 현황 자동 갱신 ($(TZ=Asia/Seoul date '+%m/%d %H:%M')) [skip ci]"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main
