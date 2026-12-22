@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-22T10:54:36+09:00",
- "checked_at": "2026-12-22T10:54:36+09:00",
+ "updated_at": "2026-12-22T18:42:13+09:00",
+ "checked_at": "2026-12-22T18:42:13+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -197,7 +197,8 @@
    "163503",
    "163571",
    "163572",
-   "163652"
+   "163652",
+   "163663"
   ],
   "wellihilli": [
    "810",
@@ -233,7 +234,15 @@
  "auto_notices": {
   "yongpyong": [],
   "alpensia": [],
-  "high1": [],
+  "high1": [
+   {
+    "id": "163663",
+    "title": "하이원 스키장 크리스마스 및 신년 이벤트 안내",
+    "date": "2026-12-22",
+    "url": "https://www.high1.com/www/selectBbsNttView.do?key=611&bbsNo=85&nttNo=163663",
+    "side": true
+   }
+  ],
   "wellihilli": [],
   "elysian": [
    {
