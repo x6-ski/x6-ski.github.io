@@ -381,9 +381,10 @@
   }
   .slope-bar strong { color: inherit; font-weight: inherit; }
   /* 캠 아래 오픈 현황: 슬로프 / 리프트 / 오픈 예정 각 줄 — status.json 갱신은 .slope-main 안만 바꾼다 */
-  .slope-main { display: flex; flex-direction: column; gap: 6px; }
+  .slope-main { display: flex; flex-direction: column; }
   .slope-row, .slope-upcoming { display: flex; align-items: flex-start; gap: 8px; }
-  .slope-upcoming { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+  .slope-main .slope-row + .slope-row,
+  .slope-upcoming { border-top: 1px dashed var(--border); margin-top: 7px; padding-top: 7px; }
   .slope-lbl {
     flex: 0 0 60px;
     font-size: 12px;
