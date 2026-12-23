@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-23T08:28:03+09:00",
- "checked_at": "2026-12-23T08:28:03+09:00",
+ "updated_at": "2026-12-23T09:40:55+09:00",
+ "checked_at": "2026-12-23T09:40:55+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -133,7 +133,7 @@
     "팬더": "D",
     "래빗": "D",
     "제브라": "",
-    "드래곤": "",
+    "드래곤": "D",
     "호스": "",
     "페가수스": "",
     "디어": "",
@@ -145,8 +145,8 @@
     "A1": "day",
     "A": "day",
     "썬키드": "closed",
-    "B": "closed",
-    "C": "closed",
+    "B": "day",
+    "C": "day",
     "D": "closed",
     "E": "closed"
    }
@@ -211,7 +211,8 @@
    "941",
    "942",
    "943",
-   "944"
+   "944",
+   "945"
   ],
   "elysian": [
    "12825",
@@ -223,7 +224,8 @@
    "12887",
    "12906",
    "12907",
-   "12927"
+   "12927",
+   "12946"
   ],
   "jisan": [
    "564",
@@ -251,8 +253,23 @@
     "side": true
    }
   ],
-  "wellihilli": [],
+  "wellihilli": [
+   {
+    "id": "945",
+    "title": "스노우파크 운영 안내",
+    "date": "2026-12-23",
+    "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=945",
+    "side": true
+   }
+  ],
   "elysian": [
+   {
+    "id": "12946",
+    "title": "드래곤 슬로프 조기 오픈 안내",
+    "date": "2026-12-23",
+    "url": "https://www.elysian.co.kr/customer-notice-details/12946?location=gangchon",
+    "side": false
+   },
    {
     "id": "12927",
     "title": "드래곤 슬로프 오픈 및 심야 운영 안내",
