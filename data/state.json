@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-23T09:40:55+09:00",
- "checked_at": "2026-12-23T09:40:55+09:00",
+ "updated_at": "2026-12-23T17:49:28+09:00",
+ "checked_at": "2026-12-23T17:49:28+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -199,7 +199,9 @@
    "163572",
    "163652",
    "163663",
-   "163667"
+   "163667",
+   "163679",
+   "163680"
   ],
   "wellihilli": [
    "810",
@@ -231,13 +233,28 @@
    "564",
    "565",
    "566",
-   "567"
+   "567",
+   "569"
   ]
  },
  "auto_notices": {
   "yongpyong": [],
   "alpensia": [],
   "high1": [
+   {
+    "id": "163679",
+    "title": "하이원 Q-PASS 판매 안내",
+    "date": "2026-12-23",
+    "url": "https://www.high1.com/www/selectBbsNttView.do?key=611&bbsNo=85&nttNo=163679",
+    "side": true
+   },
+   {
+    "id": "163680",
+    "title": "하이원 워터월드 크리스마스 및 신년 이벤트 안내",
+    "date": "2026-12-23",
+    "url": "https://www.high1.com/www/selectBbsNttView.do?key=611&bbsNo=85&nttNo=163680",
+    "side": true
+   },
    {
     "id": "163667",
     "title": "하이원 워터월드 구명조끼 착용기준 안내",
@@ -278,7 +295,15 @@
     "side": false
    }
   ],
-  "jisan": []
+  "jisan": [
+   {
+    "id": "569",
+    "title": "26/27시즌 셔틀차량 운영 안내",
+    "date": "2026-12-23",
+    "url": "https://www.jisanresort.co.kr/w/event/board_view.asp?board_sw=notice&seq=569",
+    "side": true
+   }
+  ]
  },
  "cams": {
   "yongpyong": {
