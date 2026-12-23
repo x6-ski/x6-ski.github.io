@@ -379,25 +379,29 @@
     line-height: 1.55;
     margin-bottom: 8px;
   }
-  .slope-bar strong { color: var(--accent); }
+  .slope-bar strong { color: inherit; font-weight: inherit; }
   /* 캠 아래 오픈 현황: 슬로프 / 리프트 / 오픈 예정 각 줄 — status.json 갱신은 .slope-main 안만 바꾼다 */
-  .slope-main { display: flex; flex-direction: column; gap: 5px; }
+  .slope-main { display: flex; flex-direction: column; gap: 6px; }
   .slope-row, .slope-upcoming { display: flex; align-items: flex-start; gap: 8px; }
-  .slope-upcoming { margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--border); }
+  .slope-upcoming { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
   .slope-lbl {
-    flex: 0 0 56px;
+    flex: 0 0 60px;
     font-size: 12px;
     font-weight: 800;
     line-height: 1.55;
     color: var(--muted);
     white-space: nowrap;
   }
-  .slope-lbl small { display: block; font-size: 10.5px; font-weight: 600; line-height: 1.25; }
-  .slope-val { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-  .slope-upcoming .slope-lbl { color: var(--accent); }
-  .slope-upcoming a {
+  .slope-val {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 500;
     color: var(--text);
-    font-weight: 700;
+  }
+  .slope-upcoming a {
+    color: inherit;
+    font-weight: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -1426,9 +1430,21 @@
     flex: 1 1 auto;
     min-width: 0;
   }
-  /* 소식 본문: 굵은 제목 첫 줄, 이어지는 ' · ' 항목은 각각 한 줄로 (스크립트가 .news-pt 로 감싼다) */
-  .news-item > div strong { display: block; }
-  .news-item .news-pt { display: block; margin-top: 2px; }
+  /* 소식 본문: 굵은 제목 첫 줄, 이어지는 ' · ' 항목은 불릿 + 내어쓰기로 정리 (스크립트가 .news-pt 로 감싼다) */
+  .news-item > div strong { display: block; margin-bottom: 3px; }
+  .news-item .news-pt {
+    display: block;
+    position: relative;
+    padding-left: 12px;
+    margin-top: 4px;
+  }
+  .news-item .news-pt::before {
+    content: '•';
+    position: absolute;
+    left: 2px;
+    top: 0;
+    color: var(--muted);
+  }
   a.news-item .news-go {
     flex: 0 0 auto;
     align-self: center;
@@ -1643,7 +1659,7 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프<small class="slope-date">12/23</small></span><span class="slope-val" data-slope-val="slopes"><strong>6면 주·야간</strong> (옐로우·핑크·메가그린·레드파라다이스·뉴레드·레드) · 08:30~16:30·18:00~22:00</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>6면 주·야간</strong> (옐로우·핑크·메가그린·레드파라다이스·뉴레드·레드) · 08:30~16:30·18:00~22:00</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 6기(레드·뉴레드·핑크·옐로우·뉴옐로우·그린) · 발왕산 관광케이블카 주간</span></div>
             </div>
             <div class="slope-upcoming"><span class="slope-lbl">오픈 예정</span><span class="slope-val"><a href="https://www.instagram.com/yongpyongresort_official/p/DhRcl8dSdLP/" target="_blank" rel="noopener noreferrer">12/27(일) 10:00 골드밸리(상급) 오픈 예고</a></span></div>
@@ -1677,7 +1693,7 @@
           </div>
           <div class="slope-bar" data-slope-extra="알파-브라보 브릿지">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프<small class="slope-date">12/23</small></span><span class="slope-val" data-slope-val="slopes"><strong>1면 주·야간</strong> (알파) · 09:00~17:00·18:30~21:30 · 알파-브라보 브릿지</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>1면 주·야간</strong> (알파) · 09:00~17:00·18:30~21:30 · 알파-브라보 브릿지</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">1호기 주·야간 · 2호기 운행 (공지 10810)</span></div>
             </div>
             <div class="slope-upcoming"><span class="slope-lbl">오픈 예정</span><span class="slope-val"><a href="https://www.instagram.com/alpensia_official/reel/DhPMRQruPHZ/" target="_blank" rel="noopener noreferrer">12/24(목) 13:00 브라보 전 구간 오픈 예정</a></span></div>
@@ -1712,7 +1728,7 @@
           </div>
           <div class="slope-bar" data-hours="주간 09:00~16:00·야간 18:00~22:00">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프<small class="slope-date">12/23</small></span><span class="slope-val" data-slope-val="slopes"><strong>주간 4면</strong> (제우스 3-1·아테나 2·아테나 3·아폴로 Ⅵ) · <strong>야간 3면</strong> (아폴로 Ⅵ 제외) · 주간 09:00~16:00·야간 18:00~22:00</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>주간 4면</strong> (제우스 3-1·아테나 2·아테나 3·아폴로 Ⅵ) · <strong>야간 3면</strong> (아폴로 Ⅵ 제외) · 주간 09:00~16:00·야간 18:00~22:00</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 주피터·아테나, 주간 아폴로 · 운탄고도 주·야간 밸리·마운틴, 주간 팰리스</span></div>
             </div>
             <div class="slope-upcoming"><span class="slope-lbl">오픈 예정</span><span class="slope-val"><a href="https://www.instagram.com/high1_resort/p/DhNGgZcEgBd/" target="_blank" rel="noopener noreferrer">12/25(금) 제우스3(초급) 오픈 예정</a></span></div>
@@ -1746,7 +1762,7 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프<small class="slope-date">12/23</small></span><span class="slope-val" data-slope-val="slopes"><strong>3면 주·야간</strong> (D1·B2·D+) · 09:00~16:30·18:30~22:00 · 눈썰매장 10:00~18:00</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>3면 주·야간</strong> (D1·B2·D+) · 09:00~16:30·18:30~22:00 · 눈썰매장 10:00~18:00</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 델타·브라보·패밀리</span></div>
             </div>
           </div>
@@ -1779,7 +1795,7 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프<small class="slope-date">12/23</small></span><span class="slope-val" data-slope-val="slopes"><strong>3면 주간</strong> (팬더·래빗·드래곤) · 09:00~17:00 · 야간·심야 휴장 · 정설 17:00~18:30</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>3면 주간</strong> (팬더·래빗·드래곤) · 09:00~17:00 · 야간·심야 휴장 · 정설 17:00~18:30</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주간 A1·A·B·C</span></div>
             </div>
             <div class="slope-upcoming"><span class="slope-lbl">오픈 예정</span><span class="slope-val"><a href="https://www.elysian.co.kr/customer-notice-details/12946?location=gangchon" target="_blank" rel="noopener noreferrer">12/24(목) 제브라 하단 추가, 심야 09:00~익일 02:00</a></span></div>
@@ -1811,7 +1827,7 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프<small class="slope-date">12/23</small></span><span class="slope-val" data-slope-val="slopes"><strong>개장 전</strong></span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>개장 전</strong></span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">레몬·오렌지·뉴오렌지 (12/24 개장 예정 · 09:00~23:00)</span></div>
             </div>
             <div class="slope-upcoming"><span class="slope-lbl">오픈 예정</span><span class="slope-val"><a href="https://www.jisanresort.co.kr/w/event/board_view.asp?board_sw=notice&seq=567" target="_blank" rel="noopener noreferrer">12/24(목) 09:00 개장 (1번, 2번, 뉴오렌지 3면)</a></span></div>
@@ -4780,9 +4796,7 @@
       return '<strong>' + night.length + '면 야간</strong> (' + night.join('·') + ')';
     }
 
-    function updateSlopeBar(bar, rs, dateLabel) {
-      var dEl = bar.querySelector('.slope-date');
-      if (dEl && dateLabel) dEl.textContent = dateLabel;
+    function updateSlopeBar(bar, rs) {
       if (rs.stale) return;   // 오늘 현황표가 아닌 리조트(개창 전 지산 등)는 정적 HTML 그대로 둔다
       var segs = rs.bar_html ? barSegments(rs.bar_html) : [];
       var hourTxt = hoursOf(segs[0] || '');
@@ -4864,7 +4878,7 @@
         }
         var panel = document.querySelector('.resort-panel[data-panel="' + rk + '"]');
         var bar = panel ? panel.querySelector('.slope-bar') : null;
-        if (bar && bar.querySelector) updateSlopeBar(bar, rs, j.date_label || '');
+        if (bar && bar.querySelector) updateSlopeBar(bar, rs);
         var feed = document.querySelector('.news-panel[data-panel-news="' + rk + '"] .news-feed');
         if (feed && feed.querySelector) {
           if (rs.routine) {
