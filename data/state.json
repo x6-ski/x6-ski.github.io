@@ -1,10 +1,10 @@
 {
  "v": 1,
- "updated_at": "2026-12-23T17:49:28+09:00",
- "checked_at": "2026-12-23T17:49:28+09:00",
+ "updated_at": "2026-12-23T23:43:27+09:00",
+ "checked_at": "2026-12-23T23:43:27+09:00",
  "snapshot": {
   "yongpyong": {
-   "stale": false,
+   "stale": true,
    "slopes": {
     "옐로우": "DN",
     "뉴옐로우": "",
