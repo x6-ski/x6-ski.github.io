@@ -384,7 +384,11 @@
   .slope-main { display: flex; flex-direction: column; }
   .slope-row, .slope-upcoming { display: flex; align-items: flex-start; gap: 8px; }
   .slope-main .slope-row + .slope-row,
-  .slope-upcoming { border-top: 1px dashed var(--border); margin-top: 7px; padding-top: 7px; }
+  .slope-upcoming { border-top: 1px dashed #475569; margin-top: 7px; padding-top: 7px; }
+  @media (prefers-color-scheme: light) {
+    .slope-main .slope-row + .slope-row,
+    .slope-upcoming { border-top-color: #cbd5e1; }
+  }
   .slope-lbl {
     flex: 0 0 60px;
     font-size: 12px;
