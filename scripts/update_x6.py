@@ -953,7 +953,11 @@ def _jisan_states(tb, name_map, order):
 
 def fetch_jisan(http, ctx):
     html = http.request("https://www.jisanresort.co.kr/w/ski/slopes/info.asp")[1]
-    m = re.search(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*슬로프 운영안내", html)
+    # 2026-12-24 시즌 개장 페이지부터 탭 제목이 '2026년 12월 24일 26/27시즌 개장'으로 바뀜
+    # → 현재 선택된 탭(<li class="on">)의 날짜를 먼저 읽고, 없으면 예전 문구로 되돌아간다.
+    m = re.search(r'<li class="on[^"]*">.*?(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일', html, re.S)
+    if not m:
+        m = re.search(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*슬로프 운영안내", html)
     date = None
     if m:
         date = "%04d-%02d-%02d" % (int(m.group(1)), int(m.group(2)), int(m.group(3)))
@@ -1007,7 +1011,7 @@ def fetch_jisan(http, ctx):
     return {"date": date, "stale": stale,
             "slopes": order_dict(slopes, JISAN_SLOPE_ORDER) if slopes else {},
             "lifts": order_dict(lifts, JISAN_LIFT_ORDER) if lifts else None,
-            "hours": {"day": "09:00~17:00", "night": None},
+            "hours": {"day": "09:00~23:00", "night": None},
             "notices": notices, "observed": None, "extra": {}}
 
 
