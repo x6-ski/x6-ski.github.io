@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-24T11:43:46+09:00",
- "checked_at": "2026-12-24T11:43:46+09:00",
+ "updated_at": "2026-12-24T13:44:44+09:00",
+ "checked_at": "2026-12-24T13:44:44+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -230,7 +230,8 @@
    "942",
    "943",
    "944",
-   "945"
+   "945",
+   "946"
   ],
   "elysian": [
    "12825",
@@ -295,6 +296,13 @@
    }
   ],
   "wellihilli": [
+   {
+    "id": "946",
+    "title": "비씨카드 온라인 예약 할인 안내",
+    "date": "2026-12-24",
+    "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=946",
+    "side": true
+   },
    {
     "id": "945",
     "title": "스노우파크 운영 안내",
