@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-24T08:28:40+09:00",
- "checked_at": "2026-12-24T08:28:40+09:00",
+ "updated_at": "2026-12-24T11:43:46+09:00",
+ "checked_at": "2026-12-24T11:43:46+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -185,7 +185,8 @@
    "1725",
    "1726",
    "1727",
-   "1728"
+   "1728",
+   "1729"
   ],
   "alpensia": [
    "10692",
@@ -253,7 +254,15 @@
   ]
  },
  "auto_notices": {
-  "yongpyong": [],
+  "yongpyong": [
+   {
+    "id": "1729",
+    "title": "2027 할배들의 행복나눔 썰매대회(OPAS)",
+    "date": "2026-12-24",
+    "url": "https://www.yongpyong.co.kr/kor/guide/notice/read.do?noticeId=1729",
+    "side": true
+   }
+  ],
   "alpensia": [],
   "high1": [
    {
