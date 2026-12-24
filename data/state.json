@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-24T13:44:44+09:00",
- "checked_at": "2026-12-24T13:44:44+09:00",
+ "updated_at": "2026-12-24T16:57:56+09:00",
+ "checked_at": "2026-12-24T16:57:56+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -217,7 +217,8 @@
    "163663",
    "163667",
    "163679",
-   "163680"
+   "163680",
+   "163718"
   ],
   "wellihilli": [
    "810",
@@ -266,6 +267,13 @@
   ],
   "alpensia": [],
   "high1": [
+   {
+    "id": "163718",
+    "title": "26/27 스노우월드 1차 오픈 할인 안내",
+    "date": "2026-12-24",
+    "url": "https://www.high1.com/www/selectBbsNttView.do?key=611&bbsNo=85&nttNo=163718",
+    "side": true
+   },
    {
     "id": "163679",
     "title": "하이원 Q-PASS 판매 안내",
