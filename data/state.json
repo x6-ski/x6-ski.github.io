@@ -1,10 +1,10 @@
 {
  "v": 1,
- "updated_at": "2026-12-25T15:52:29+09:00",
- "checked_at": "2026-12-25T15:52:29+09:00",
+ "updated_at": "2026-12-25T23:39:40+09:00",
+ "checked_at": "2026-12-25T23:39:40+09:00",
  "snapshot": {
   "yongpyong": {
-   "stale": false,
+   "stale": true,
    "slopes": {
     "옐로우": "DN",
     "뉴옐로우": "DN",
@@ -152,24 +152,9 @@
    }
   },
   "jisan": {
-   "stale": false,
-   "slopes": {
-    "1-1번 (레몬)": "",
-    "1번 (레몬)": "DN",
-    "2번 (오렌지)": "DN",
-    "3번 (뉴오렌지)": "DN",
-    "7번 (실버)": "",
-    "5번 (블루)": "",
-    "6번 (실버)": ""
-   },
-   "lifts": {
-    "레몬": "both",
-    "오렌지": "both",
-    "뉴오렌지": "both",
-    "블루": "closed",
-    "실버": "closed",
-    "썬키드": "closed"
-   }
+   "stale": true,
+   "slopes": {},
+   "lifts": {}
   }
  },
  "seen_notices": {
