@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-25T08:30:35+09:00",
- "checked_at": "2026-12-25T08:30:35+09:00",
+ "updated_at": "2026-12-25T12:42:49+09:00",
+ "checked_at": "2026-12-25T12:42:49+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -89,7 +89,7 @@
     "헤라": "closed",
     "밸리": "both",
     "마운틴": "both",
-    "팰리스": "day"
+    "팰리스": "closed"
    }
   },
   "wellihilli": {
