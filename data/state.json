@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-26T00:34:56+09:00",
- "checked_at": "2026-12-26T00:34:56+09:00",
+ "updated_at": "2026-12-26T01:35:59+09:00",
+ "checked_at": "2026-12-26T01:35:59+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -96,7 +96,7 @@
    "stale": false,
    "slopes": {
     "D1": "DN",
-    "B2": "DN",
+    "B2": "N",
     "D+": "DN",
     "D2": "",
     "B1": "",
@@ -118,7 +118,7 @@
    },
    "lifts": {
     "델타": "both",
-    "브라보": "both",
+    "브라보": "night",
     "패밀리": "both",
     "알파": "closed",
     "뉴알파": "closed",
