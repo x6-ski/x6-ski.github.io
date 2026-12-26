@@ -1,9 +1,9 @@
 {
   "name": "X6+ 스키장 웹캠 & 날씨",
   "short_name": "X6+ 스키",
-  "id": "/x6-ski/",
-  "start_url": "/x6-ski/",
-  "scope": "/x6-ski/",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "any",
