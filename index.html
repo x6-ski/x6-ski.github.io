@@ -2245,6 +2245,9 @@
   const omCache = {};
   const omInflight = {};
   const aqCache = {};
+  let lastWeatherFetchedAt = 0;            // 현재 날씨(lastWeatherData)를 마지막으로 받아온 시각
+  let weatherResumePromise = null;         // 복귀 시 날씨 갱신 중복 방지
+  const lastWeatherOmTs = {};              // 리조트별 lastWeatherData 를 만든 omCache 응답 시각
 
   function r1(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -2461,6 +2464,7 @@
         const [om, grade] = await Promise.all([fetchOpenMeteo(rk, force), fetchAirQuality(rk)]);
         resorts[rk] = buildResortWeather(rk, om);
         resorts[rk].pm10_grade = grade;
+        lastWeatherOmTs[rk] = omCache[rk] ? omCache[rk].ts : Date.now();
       } catch (err) {
         resorts[rk] = { name: RESORT_NAMES[rk], error: String((err && err.message) || err), now: {}, hours: [], days: [] };
       }
@@ -2468,18 +2472,64 @@
     if (!resorts.yongpyong || resorts.yongpyong.error) {
       // 용평 실패 시 나머지는 그대로 두고 화면은 오류 카드로 안내한다
     }
+    lastWeatherFetchedAt = Date.now();
+    /* 새 응답으로 현재 날씨를 다시 만들었으니 3시간별 예보 캐시도 같은 응답으로 다시 받게 비운다 */
+    clearWeekendHoursCache();
     return { resorts };
   }
 
   async function localWeatherWeekend(rk, datesParam) {
     const dates = String(datesParam || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 7);
     const om = await fetchOpenMeteo(rk);
-    return { resort: RESORT_NAMES[rk], days: dates.map(d => ({ date: d, hours: omDayHours(om, d) })) };
+    /* 이 응답이 lastWeatherData[rk] 를 만든 응답보다 새로우면 현재 날씨도 같은 응답으로 맞췄다 */
+    let synced = false;
+    const omTs = omCache[rk] ? omCache[rk].ts : Date.now();
+    if (omTs > (lastWeatherOmTs[rk] || 0)) synced = applyOmToLastWeather(rk, om);
+    return { resort: RESORT_NAMES[rk], days: dates.map(d => ({ date: d, hours: omDayHours(om, d) })), synced };
   }
 
   async function localWeatherDetail(rk, date) {
     const om = await fetchOpenMeteo(rk);
     return { resort: RESORT_NAMES[rk], date, hours: omDayHours(om, date) };
+  }
+
+  /* 같은 Open-Meteo 응답 하나로 lastWeatherData[rk] 를 다시 만든다.
+     현재 날씨와 3시간별 예보가 서로 다른 시각 자료로 어긋나지 않게 한 응답만 쓴다. */
+  function applyOmToLastWeather(rk, om) {
+    if (!om) return false;
+    const prev = lastWeatherData[rk] || {};
+    const fresh = buildResortWeather(rk, om);
+    fresh.pm10_grade = prev.pm10_grade === undefined ? null : prev.pm10_grade;
+    lastWeatherData = Object.assign({}, lastWeatherData, { [rk]: fresh });
+    lastWeatherOmTs[rk] = omCache[rk] ? omCache[rk].ts : Date.now();
+    return true;
+  }
+
+  function clearWeekendHoursCache() {
+    try { Object.keys(weekendHoursCache).forEach(k => { delete weekendHoursCache[k]; }); } catch (_) {}
+  }
+
+  /* 앱을 백그라운드에 오래 둔 채 다시 열면 현재 날씨(lastWeatherData)가 예전 값에 머문다.
+     마지막 수신이 OM_TTL_MS 를 넘었거나 아직 받은 적이 없으면 지금 보고 있는 스키장, 웹캠, 탭은 그대로 둔 채
+     날씨만 다시 받아 화면에 반영한다. 짧은 시간에 두 번 불려도 요청은 한 번만 나간다. */
+  function refreshWeatherOnResume() {
+    if (document.hidden) return Promise.resolve(false);
+    if (lastWeatherFetchedAt && (Date.now() - lastWeatherFetchedAt < OM_TTL_MS)) return Promise.resolve(false);
+    if (weatherResumePromise) return weatherResumePromise;
+    weatherResumePromise = loadAllWeather()
+      .then((json) => {
+        const resorts = (json && json.resorts) || {};
+        if (!Object.keys(resorts).some(k => resorts[k] && !resorts[k].error)) return false;
+        lastWeatherData = resorts;
+        try { Object.keys(weekHoursCache).forEach(k => { delete weekHoursCache[k]; }); } catch (_) {}
+        renderWeatherPanel();
+        const cmpView = document.getElementById('cmpView');
+        if (cmpView && cmpView.classList && cmpView.classList.contains('active')) loadCompareWeather();
+        return true;
+      })
+      .catch(() => false)
+      .then((ok) => { weatherResumePromise = null; return ok; });
+    return weatherResumePromise;
   }
 
   function getFavs() {
@@ -3698,10 +3748,10 @@
     playLiveCam(rk, true);
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) resumeLiveCams();
+    if (!document.hidden) { resumeLiveCams(); refreshWeatherOnResume(); }
   });
   window.addEventListener('pageshow', (e) => {
-    if (e && e.persisted) resumeLiveCams();         // 뒷페이지 캐시에서 되살아난 경우
+    if (e && e.persisted) { resumeLiveCams(); refreshWeatherOnResume(); }   // 뒷페이지 캐시에서 되살아난 경우
   });
   document.addEventListener('click', (e) => {
     const btn = e.target && e.target.closest ? e.target.closest('[data-cam-retry]') : null;
@@ -4186,6 +4236,7 @@
       const btn = document.getElementById(NAV_IDS[k]);
       if (btn) btn.classList.toggle('active', k === name);
     });
+    if (name === 'dash') renderWeatherPanel();
     if (name === 'cmp') loadCompareWeather();
     if (name === 'rec') renderRecommendations();
   }
@@ -4337,6 +4388,8 @@
     try {
       const json = await loadAllWeather(true);
       lastWeatherData = (json && json.resorts) || {};
+      lastWeatherFetchedAt = Date.now();
+      Object.keys(weekendHoursCache).forEach(k => { delete weekendHoursCache[k]; });
       /* 하나라도 예보를 받았으면 온라인으로 본다 — 오프라인에서 캐시를 지우고 다시 열지 않게 */
       ok = Object.keys(lastWeatherData).some(k => lastWeatherData[k] && !lastWeatherData[k].error);
       /* 월~일 비교표도 새 예보로 다시 받는다 */
@@ -4444,6 +4497,7 @@
   startLiveLoop();
   if (window.initialData && window.initialData.resorts) {
     lastWeatherData = window.initialData.resorts;
+    lastWeatherFetchedAt = Date.now();
     renderWeatherPanel();
   } else {
     loadAllWeather().then(j => { lastWeatherData = (j && j.resorts) || {}; renderWeatherPanel(); }).catch(() => {});
