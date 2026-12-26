@@ -1767,9 +1767,10 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>3면 주·야간</strong> (D1·B2·D+) · 09:00~16:30·18:30~22:00 · 눈썰매장 10:00~18:00</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>3면 주·야간</strong> (델타1(D1)·브라보2(B2)·델타+(D+)) · 09:00~16:30·18:30~22:00 · 눈썰매장 10:00~18:00</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 델타·브라보·패밀리</span></div>
             </div>
+            <div class="slope-upcoming"><span class="slope-lbl">오픈 예정</span><span class="slope-val"><a href="https://www.wellihillipark.com/home/customer/notice/detail?seq=947" target="_blank" rel="noopener noreferrer">12/28(월) 챌린지5 (C5), 12/30(수) 알파2 (A2) 오픈 예고</a></span></div>
           </div>
           <div class="action-links">
             <a class="link-btn primary" href="https://www.wellihillipark.com/home/customer/webcam">📹 공식 웹캠 전체</a>
@@ -2578,6 +2579,32 @@
     return cond || '-';
   }
 
+  /* 웰리힐리파크 슬로프 표시용 한글 이름 — 내부 키(s.n·status.json slopes 키)는 영문 코드 그대로 두고 화면에만 쓴다 */
+  const SLOPE_LABEL = {
+    wellihilli: {
+      A1: '알파1', A2: '알파2', A3: '알파3',
+      B1: '브라보1', B2: '브라보2',
+      C1: '챌린지1', C2: '챌린지2', C3: '챌린지3', C4: '챌린지4', C5: '챌린지5',
+      D1: '델타1', D2: '델타2', 'D+': '델타+',
+      E1: '에코1', E2: '에코2', E3: '에코3',
+      S1: '스타익스프레스1', S2: '스타익스프레스2'
+    }
+  };
+  function slopeKo(rk, n) {
+    const m = SLOPE_LABEL[rk];
+    return (m && m[n]) || '';
+  }
+  /* 슬로프 칩·상세 제목: '델타1 (D1)' — 한글 이름 먼저 + 괄호 코드 */
+  function slopeLabel(rk, n) {
+    const ko = slopeKo(rk, n);
+    return ko ? `${ko} (${n})` : n;
+  }
+  /* 오픈 요약 줄: '델타1(D1)' — 괄호가 겹쳐 보이지 않게 컴팩트하게 */
+  function slopeCompactLabel(rk, n) {
+    const ko = slopeKo(rk, n);
+    return ko ? `${ko}(${n})` : n;
+  }
+
   const RESORT_SLOPES = {
     yongpyong: [
       { lvl: '초급', cls: 'lvl-beg', items: [
@@ -3280,7 +3307,7 @@
         <div class="slope-group">
           <span class="lvl-badge ${g.cls}">${g.lvl}</span>
           <div class="slope-chips">
-            ${g.items.map((s, si) => `<button type="button" class="slope-chip ${s.open ? 'is-open' : ''}" data-slope="${rk}|${gi}|${si}">${s.n}${s.m ? `<small>${s.m}</small>` : ''}</button>`).join('')}
+            ${g.items.map((s, si) => `<button type="button" class="slope-chip ${s.open ? 'is-open' : ''}" data-slope="${rk}|${gi}|${si}">${slopeLabel(rk, s.n)}${s.m ? `<small>${s.m}</small>` : ''}</button>`).join('')}
           </div>
         </div>
       `).join('');
@@ -3292,7 +3319,7 @@
     const g = RESORT_SLOPES[rk] && RESORT_SLOPES[rk][gi];
     const s = g && g.items[si];
     if (!g || !s) return;
-    document.getElementById('slopeModalTitle').textContent = s.n;
+    document.getElementById('slopeModalTitle').textContent = slopeLabel(rk, s.n);
     const lvlEl = document.getElementById('slopeModalLvl');
     lvlEl.textContent = g.lvl;
     lvlEl.className = `lvl-badge ${g.cls}`;
@@ -4867,7 +4894,29 @@
       return out.join('·');
     }
 
-    function slopeSummary(slopes) {
+    /* 웰리힐리파크 슬로프 표시용 한글 이름 — data/status.json 의 slopes 키(영문 코드)는 그대로 두고 화면에만 쓴다 */
+    var SLOPE_LABEL = {
+      wellihilli: {
+        A1: '알파1', A2: '알파2', A3: '알파3',
+        B1: '브라보1', B2: '브라보2',
+        C1: '챌린지1', C2: '챌린지2', C3: '챌린지3', C4: '챌린지4', C5: '챌린지5',
+        D1: '델타1', D2: '델타2', 'D+': '델타+',
+        E1: '에코1', E2: '에코2', E3: '에코3',
+        S1: '스타익스프레스1', S2: '스타익스프레스2'
+      }
+    };
+
+    function slopeDisp(rk, n) {
+      var m = SLOPE_LABEL[rk];
+      var ko = m && m[n];
+      return ko ? ko + '(' + n + ')' : n;
+    }
+
+    function fmtSlopes(rk, arr) {
+      return arr.map(function (n) { return slopeDisp(rk, n); }).join('·');
+    }
+
+    function slopeSummary(slopes, rk) {
       var keys = Object.keys(slopes || {});
       var day = [], night = [];
       keys.forEach(function (n) {
@@ -4877,20 +4926,20 @@
       });
       if (!day.length && !night.length) return keys.length ? '<strong>오픈 슬로프 없음</strong>' : '';
       var same = day.length === night.length && day.join('|') === night.join('|');
-      if (same) return '<strong>' + day.length + '면 주·야간</strong> (' + day.join('·') + ')';
+      if (same) return '<strong>' + day.length + '면 주·야간</strong> (' + fmtSlopes(rk, day) + ')';
       if (day.length && night.length) {
         var dOnly = day.filter(function (n) { return night.indexOf(n) < 0; });
         var nOnly = night.filter(function (n) { return day.indexOf(n) < 0; });
         if (dOnly.length && !nOnly.length) {
-          return '<strong>주간 ' + day.length + '면</strong> (' + day.join('·') + ') · <strong>야간 ' + night.length + '면</strong> (' + dOnly.join('·') + ' 제외)';
+          return '<strong>주간 ' + day.length + '면</strong> (' + fmtSlopes(rk, day) + ') · <strong>야간 ' + night.length + '면</strong> (' + fmtSlopes(rk, dOnly) + ' 제외)';
         }
-        return '<strong>주간 ' + day.length + '면</strong> (' + day.join('·') + ') · <strong>야간 ' + night.length + '면</strong> (' + night.join('·') + ')';
+        return '<strong>주간 ' + day.length + '면</strong> (' + fmtSlopes(rk, day) + ') · <strong>야간 ' + night.length + '면</strong> (' + fmtSlopes(rk, night) + ')';
       }
-      if (day.length) return '<strong>' + day.length + '면 주간</strong> (' + day.join('·') + ')';
-      return '<strong>' + night.length + '면 야간</strong> (' + night.join('·') + ')';
+      if (day.length) return '<strong>' + day.length + '면 주간</strong> (' + fmtSlopes(rk, day) + ')';
+      return '<strong>' + night.length + '면 야간</strong> (' + fmtSlopes(rk, night) + ')';
     }
 
-    function updateSlopeBar(bar, rs) {
+    function updateSlopeBar(bar, rs, rk) {
       if (rs.stale) return;   // 오늘 현황표가 아닌 리조트(개창 전 지산 등)는 정적 HTML 그대로 둔다
       var segs = rs.bar_html ? barSegments(rs.bar_html) : [];
       var hourTxt = hoursOf(segs[0] || '');
@@ -4902,7 +4951,7 @@
       }
       var slopeVal = bar.querySelector('[data-slope-val="slopes"]');
       if (slopeVal && rs.slopes && Object.keys(rs.slopes).length) {
-        var html = slopeSummary(rs.slopes);
+        var html = slopeSummary(rs.slopes, rk);
         if (html) {
           if (hourTxt && html.indexOf('오픈 슬로프 없음') < 0) html += ' · ' + hourTxt;
           var extraNote = bar.getAttribute ? (bar.getAttribute('data-slope-extra') || '') : '';
@@ -4972,7 +5021,7 @@
         }
         var panel = document.querySelector('.resort-panel[data-panel="' + rk + '"]');
         var bar = panel ? panel.querySelector('.slope-bar') : null;
-        if (bar && bar.querySelector) updateSlopeBar(bar, rs);
+        if (bar && bar.querySelector) updateSlopeBar(bar, rs, rk);
         var feed = document.querySelector('.news-panel[data-panel-news="' + rk + '"] .news-feed');
         if (feed && feed.querySelector) {
           if (rs.routine) {

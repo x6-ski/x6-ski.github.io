@@ -448,6 +448,21 @@ HIGH1_LIFT_ORDER = ["주피터", "아테나", "아폴로", "제우스", "빅토�
 HIGH1_GONDOLA_ORDER = ["밸리", "마운틴", "팰리스"]
 WELLI_SLOPE_ORDER = ["D1", "B2", "D+", "D2", "B1", "A1", "A2", "A3", "S1", "S2",
                      "C1", "C2", "C3", "C4", "C5", "E1", "E2", "E3"]
+# 웰리힐리파크 슬로프 표시용 한글 이름 — 내부 키(WELLI_SLOPE_ORDER·data/state.json·data/status.json 의 slopes 키)는
+# 영문 코드 그대로 두고, bar_html·점검 글 같은 화면 문구에만 '델타1 (D1)' 처럼 한글 이름을 먼저 쓴다.
+WELLI_SLOPE_LABEL = {
+    "A1": "알파1", "A2": "알파2", "A3": "알파3",
+    "B1": "브라보1", "B2": "브라보2",
+    "C1": "챌린지1", "C2": "챌린지2", "C3": "챌린지3", "C4": "챌린지4", "C5": "챌린지5",
+    "D1": "델타1", "D2": "델타2", "D+": "델타+",
+    "E1": "에코1", "E2": "에코2", "E3": "에코3",
+    "S1": "스타익스프레스1", "S2": "스타익스프레스2",
+}
+
+
+def welli_label(n):
+    ko = WELLI_SLOPE_LABEL.get(n)
+    return "%s (%s)" % (ko, n) if ko else n
 WELLI_LIFT_ORDER = ["델타", "브라보", "패밀리", "알파", "뉴알파", "챌린지", "에코", "관광곤돌라"]
 ELY_SLOPE_ORDER = ["팬더", "래빗", "제브라", "드래곤", "호스", "페가수스", "디어", "퓨마", "래퍼드", "재규어"]
 ELY_GRADE = {"팬더": "초급", "래빗": "초급", "제브라": "중급", "드래곤": "중급", "호스": "중급",
@@ -1218,12 +1233,12 @@ def build_texts(rk, data, now_dt, ctx):
 
     elif rk == "wellihilli":
         if day == night and day:
-            nm = "·".join(day)
+            nm = "·".join(welli_label(n) for n in day)
             head = "%s %d면" % (nm, len(day))
             head2 = head + (" 주간 %s + 야간 %s" % (hours.get("day"), hours.get("night"))
                             if hours.get("day") and hours.get("night") else "")
         elif day or night:
-            nm = "·".join(dict.fromkeys(day + night))
+            nm = "·".join(welli_label(n) for n in dict.fromkeys(day + night))
             head = "%s 주간 %d면·야간 %d면" % (nm, len(day), len(night))
             head2 = head
         else:
@@ -1244,11 +1259,12 @@ def build_texts(rk, data, now_dt, ctx):
         if sled.get("hours"):
             parts.append("눈썰매장 %s" % sled["hours"])
         for nm2, rmk in (extra.get("rmrks") or {}).items():
+            disp = welli_label(nm2)
             pairs = re.findall(r"(\d{1,2}:\d{2})\s*[-~]\s*(\d{1,2}:\d{2})", rmk or "")
             if pairs:
-                parts.append("%s 모글 %s" % (nm2, "·".join("%s~%s" % p for p in pairs)))
+                parts.append("%s 모글 %s" % (disp, "·".join("%s~%s" % p for p in pairs)))
             elif rmk:
-                parts.append("%s %s" % (nm2, rmk[:40]))
+                parts.append("%s %s" % (disp, rmk[:40]))
         if not parts:
             parts.append("나머지 면·리프트 미운행")
         body = " · ".join(parts)
