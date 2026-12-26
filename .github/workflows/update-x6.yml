@@ -28,7 +28,9 @@ jobs:
       - name: 변동 시 커밋·푸시
         run: |
           if [ -z "$(git status --porcelain data/)" ]; then echo "변동 없음"; exit 0; fi
-          git -c user.name=x6-ski-bot -c user.email=x6-ski-bot@users.noreply.github.com commit -am "x6-ski: 공식 현황 자동 갱신 [skip ci]"
+          git config user.name "x6-ski-bot"
+          git config user.email "x6-ski-bot@users.noreply.github.com"
+          git commit -am "x6-ski: 공식 현황 자동 갱신 [skip ci]"
           git fetch origin main
           git rebase origin/main
           git push origin HEAD:main
