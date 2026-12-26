@@ -3645,7 +3645,9 @@
   const JISAN_URLS = [
     'jisan1', 'jisan2', 'jisan3', 'jisan4', 'jisan5'
   ].map(cam => `https://ant.livecity.co.kr:5443/jisancam/streams/${cam}.m3u8`);
-  const ELYSIAN_CHANNELS = ['01', '06', '02', '03', '04', '05'];
+  /* 엘리시안 공식 웹캠 8대: 01 챌린지하우스 광장, 06 알프하우스 광장, 02 페가수스, 03 디어, 04 래빗, 05 드래곤,
+     07 스키하우스 광장, 08 눈썰매장 — 순서가 RESORT_CAMS.elysian idx 0~7 과 1:1 이다(미니앱 app.py ELYSIAN_CHANNELS 와 동일). */
+  const ELYSIAN_CHANNELS = ['01', '06', '02', '03', '04', '05', '07', '08'];
   const ELYSIAN_REGISTRY = 'https://raw.githubusercontent.com/powder-nomad/open-ski-data/main/registry/kr/gangwon/elysian-gangchon/webcams.json';
   const ELYSIAN_FALLBACK = {
     '01': 'https://webcam01.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g',
@@ -3653,7 +3655,9 @@
     '03': 'https://webcam03.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g',
     '04': 'https://webcam04.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g',
     '05': 'https://webcam05.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g',
-    '06': 'https://webcam06.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g'
+    '06': 'https://webcam06.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g',
+    '07': 'https://webcam07.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g',
+    '08': 'https://webcam08.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g'
   };
   /* 알펜시아: 유튜브 공식 라이브(mNElgJ0XYTU)를 페이지 안 iframe 으로 바로 재생한다.
      유튜브 임베드 오류 153 은 HTTP Referer 가 빠질 때 나므로 referrerpolicy 와 origin 파라미터를 함께 넣는다.
