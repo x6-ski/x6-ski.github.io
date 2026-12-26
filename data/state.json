@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-26T23:25:51+09:00",
- "checked_at": "2026-12-26T23:25:51+09:00",
+ "updated_at": "2026-12-27T00:25:44+09:00",
+ "checked_at": "2026-12-27T00:25:44+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -152,9 +152,24 @@
    }
   },
   "jisan": {
-   "stale": true,
-   "slopes": {},
-   "lifts": {}
+   "stale": false,
+   "slopes": {
+    "1-1번 (레몬)": "",
+    "1번 (레몬)": "DN",
+    "2번 (오렌지)": "DN",
+    "3번 (뉴오렌지)": "DN",
+    "7번 (실버)": "",
+    "5번 (블루)": "",
+    "6번 (실버)": ""
+   },
+   "lifts": {
+    "레몬": "both",
+    "오렌지": "both",
+    "뉴오렌지": "both",
+    "블루": "closed",
+    "실버": "closed",
+    "썬키드": "closed"
+   }
   }
  },
  "seen_notices": {
@@ -370,7 +385,5 @@
    "error": null
   }
  },
- "errors": {
-  "high1": "RemoteDisconnected: Remote end closed connection without response"
- }
+ "errors": {}
 }
