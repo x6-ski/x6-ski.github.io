@@ -88,6 +88,15 @@
     --open-text: #34d399;
     --closed-bg: rgba(156, 163, 175, 0.15);
     --closed-text: #c3ccd8;
+    --fast-bg: rgba(239, 68, 68, 0.18);
+    --fast-text: #f87171;
+    --fast-border: rgba(239, 68, 68, 0.45);
+    --slow-bg: rgba(59, 130, 246, 0.18);
+    --slow-text: #93c5fd;
+    --slow-border: rgba(59, 130, 246, 0.45);
+    --unk-bg: rgba(148, 163, 184, 0.18);
+    --unk-text: #cbd5e1;
+    --unk-border: rgba(148, 163, 184, 0.45);
   }
   @media (prefers-color-scheme: light) {
     :root {
@@ -104,6 +113,15 @@
       --open-text: #15803d;
       --closed-bg: #f3f4f6;
       --closed-text: #334155;
+      --fast-bg: #fee2e2;
+      --fast-text: #b91c1c;
+      --fast-border: #fca5a5;
+      --slow-bg: #dbeafe;
+      --slow-text: #1d4ed8;
+      --slow-border: #93c5fd;
+      --unk-bg: #f1f5f9;
+      --unk-text: #475569;
+      --unk-border: #cbd5e1;
     }
   }
   * { box-sizing: border-box; }
@@ -554,7 +572,7 @@
   }
   .slope-chip small { font-size: 11.5px; opacity: 0.85; margin-left: 3px; font-weight: 500; }
 
-  /* 🚠 리프트 오픈 현황 칩 — 슬로프 칩과 같은 모양, 누르는 칩이 아니라 상태 표시 */
+  /* 🚠 리프트 오픈 현황 칩 — 슬로프 칩과 같은 모양, 누르면 리프트 제원 팝업이 열린다 */
   .lift-status { margin-bottom: 2px; }
   .lift-group { border-bottom: 1px dashed rgba(148, 163, 184, 0.22); }
   .lift-group .lvl-badge {
@@ -567,18 +585,45 @@
   }
   .lift-chip {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 4px;
     line-height: 1.3;
-    cursor: default;
+    cursor: pointer;
   }
-  .lift-chip:active { transform: none; }
+  .lift-chip:active { transform: scale(0.96); }
   .lift-chip small { margin-left: 0; font-size: 11.5px; font-weight: 600; }
   .lift-chip.is-open small { color: var(--open-text); opacity: 0.95; }
   .lift-chip.is-wait { border-style: dashed; color: var(--muted); }
   .lift-chip.is-wait small { color: var(--muted); }
   .lift-chip.is-off { color: var(--muted); }
   .lift-chip.is-off small { color: var(--muted); opacity: 0.9; }
+  .lift-cls {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.25;
+    padding: 1px 4px;
+    border-radius: 4px;
+    border: 1px solid var(--unk-border);
+    background: var(--unk-bg);
+    color: var(--unk-text);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .lift-cls.lf-fast { border-color: var(--fast-border); background: var(--fast-bg); color: var(--fast-text); }
+  .lift-cls.lf-slow { border-color: var(--slow-border); background: var(--slow-bg); color: var(--slow-text); }
+  .lift-cls.lf-unk { border-color: var(--unk-border); background: var(--unk-bg); color: var(--unk-text); }
+  .lift-crit {
+    margin: 0 0 6px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--muted);
+    word-break: keep-all;
+  }
+  .lift-crit .lift-cls { margin: 0 2px 0 0; vertical-align: 1px; }
+  .badge.lf-fast { background: var(--fast-bg); color: var(--fast-text); border: 1px solid var(--fast-border); }
+  .badge.lf-slow { background: var(--slow-bg); color: var(--slow-text); border: 1px solid var(--slow-border); }
+  .badge.lf-unk { background: var(--unk-bg); color: var(--unk-text); border: 1px solid var(--unk-border); }
   .lift-note {
     margin: 6px 0 0;
     padding: 7px 9px;
@@ -599,8 +644,9 @@
     color: var(--muted);
   }
   @media (max-width: 380px) {
-    .lift-chip { font-size: 13px; padding: 4px 8px; }
+    .lift-chip { font-size: 13px; padding: 4px 7px; gap: 3px; }
     .lift-chip small { font-size: 10.5px; }
+    .lift-cls { font-size: 9.5px; padding: 1px 3px; }
     .lift-group .lvl-badge { min-width: 48px; padding: 3px 4px; font-size: 11.5px; }
   }
 
@@ -647,6 +693,11 @@
     color: var(--text);
   }
   #slopeModal .modal-sheet { overflow-y: auto; }
+  #liftModal .modal-sheet { overflow-y: auto; }
+  .spec-box.wide { grid-column: 1 / -1; }
+  .lift-src-list { display: flex; flex-direction: column; gap: 3px; }
+  .lift-src-list a { color: var(--blue); font-size: 13px; font-weight: 600; word-break: break-all; text-decoration: underline; text-underline-offset: 2px; }
+  .spec-note.warn { border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.1); color: var(--text); }
 
   .slope-map-card { margin-bottom: 12px; }
   .slope-map-wrap {
@@ -2148,6 +2199,26 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="liftModal" aria-hidden="true">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="liftModalTitle">
+    <div class="modal-head">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <h3 id="liftModalTitle" style="margin:0;">리프트 상세 제원</h3>
+        <span class="badge" id="liftModalCls"></span>
+        <span class="badge" id="liftModalOpen"></span>
+      </div>
+      <button class="modal-close" id="liftModalClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-summary" id="liftModalSub"></div>
+    <div class="spec-grid" id="liftModalGrid"></div>
+    <div class="spec-note warn" id="liftModalNote"></div>
+    <div class="access-box" id="liftModalSrcBox">
+      <div class="access-head">🔎 출처</div>
+      <div class="lift-src-list" id="liftModalSrc"></div>
+    </div>
+  </div>
+</div>
+
 <div class="map-zoom-modal" id="mapZoomModal" aria-hidden="true">
   <button class="map-zoom-close" id="mapZoomClose" type="button" aria-label="닫기">✕</button>
   <div class="map-zoom-inner" id="mapZoomInner">
@@ -2764,7 +2835,8 @@
   };
 
   /* RESORT_LIFTS — status: 개별 리프트 오픈 현황(주간/야간), guide: 리프트별 동선 가이드(난이도 묶음 설명)
-     note 가 있으면 현황표·공지 사이 차이나 근거를 칩 아래에 덧붙인다. */
+     note 가 있으면 현황표·공지 사이 차이나 근거를 칩 아래에 덧붙인다.
+     칩을 누르면 아래 LIFT_SPECS 의 리프트 제원·고속/저속 분류 팝업(openLiftModal)이 열린다. */
   const RESORT_LIFTS = {
     yongpyong: {
       status: [
@@ -2871,6 +2943,121 @@
         { lift: '오렌지 · 뉴오렌지', lvl: '중·상급', cls: 'lvl-mid', desc: '2번(중급), 3번(중·상급) — 중급 700m 연습' },
         { lift: '블루 · 실버', lvl: '중상~최상급', cls: 'lvl-exp', desc: '7번(1,200m 중상), 5번(상·최상), 6번(최상)' }
       ]
+    }
+  };
+
+  /* LIFT_SPECS — 리프트 제원(탑승 인원·구동 방식·속도·길이·소요 시간·수송 능력·특징)과 고속/저속 분류
+     분류 기준: 고속 = 이동 속도 4.0 m/s 이상 또는 분리형(자동순환식) 고속 리프트·곤돌라,
+               저속 = 이동 속도 3.0 m/s 이하 또는 고정형(고정순환식) 리프트,
+               unknown = 속도·구동 방식이 확인되지 않거나 자료가 엇갈리는 경우.
+     공식 홈페이지·공신력 있는 자료로 확인되지 않았거나 자료마다 숫자가충돌해 단정할 수 없는 값은
+     추측하지 않고 '확인불가'로 두고 memo 에 근거를 적는다.
+     srcs = 리조트 공통 출처, items 의 su = 리프트별 상세 출처, memo = 확인불가 사유·자료 차이. */
+  const LIFT_CLS = {
+    fast: { label: '고속', cls: 'lf-fast' },
+    slow: { label: '저속', cls: 'lf-slow' },
+    unknown: { label: '확인불가', cls: 'lf-unk' }
+  };
+  const LIFT_CLS_CRITERIA = '고속(4.0 m/s 이상·분리형) / 저속(3.0 m/s 이하·고정형) / 확인불가(제원 미확인)';
+
+  const LIFT_SPECS = {
+    yongpyong: {
+      srcs: [
+        { t: '모나용평 공식 스키장 제원', u: 'https://www.yongpyong.co.kr/kor/skiNboard/introduce.do' },
+        { t: 'skiresort 리프트 제원', u: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/' }
+      ],
+      items: {
+        '골드': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '1,689', time: '약 6:10', tph: '3,200', feat: 'Poma 2004년', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96088/' },
+        '뉴골드': { cls: 'slow', cap: '4인승', type: '고정형(고정순환식)', spd: '2.0', len: '720', time: '약 6:40', tph: '1,800', feat: '', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96091/' },
+        '브릿지': { cls: 'slow', cap: '2인승', type: '고정형(고정순환식)', spd: '2.0', len: '366', time: '약 3:20', tph: '900', feat: '', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96092/' },
+        '레드': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '905', time: '약 3:20', tph: '2,400', feat: 'Nippon Cable', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96087/' },
+        '뉴레드': { cls: 'slow', cap: '3인승', type: '고정형(고정순환식)', spd: '2.0', len: '550', time: '약 5:00', tph: '1,350', feat: 'Nippon Cable', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96090/' },
+        '핑크': { cls: 'slow', cap: '3인승', type: '고정형(고정순환식)', spd: '2.0', len: '630', time: '약 5:50', tph: '1,350', feat: '', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96095/' },
+        '옐로우': { cls: 'slow', cap: '4인승', type: '고정형(고정순환식)', spd: '2.0', len: '496', time: '약 4:40', tph: '1,800', feat: '', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96096/' },
+        '뉴옐로우': { cls: 'slow', cap: '4인승', type: '고정형(고정순환식)', spd: '2.0', len: '348', time: '약 3:10', tph: '1,800', feat: '', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96097/' },
+        '블루': { cls: 'slow', cap: '2인승', type: '고정형(고정순환식)', spd: '2.5', len: '600', time: '약 4:20', tph: '900', feat: '', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96094/' },
+        '실버': { cls: 'slow', cap: '4인승', type: '고정형(고정순환식)', spd: '2.5', len: '700', time: '약 5:10', tph: '1,800', feat: '', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96098/' },
+        '뉴그린': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '568', time: '약 2:00', tph: '3,200', feat: 'Poma 2004년 · 공식 제원표엔 메가그린(6인승 고속)으로 표기', memo: '공식 현황표는 뉴그린(6인승), 공식 제원표는 메가그린(6인승 고속) — 같은 리프트(뉴그린=메가그린)', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96089/' },
+        '그린': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '4.0', len: '598', time: '약 2:40', tph: '확인불가', feat: 'Doppelmayr 1997년', memo: '시간당 수송 능력: 공식 제원표 2,400명 / 해외 자료 1,800명으로 상이', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l94936/' },
+        '레인보우': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '1,421', time: '약 5:10', tph: '2,400', feat: 'Nippon Cable 1997년', su: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96086/' },
+        '발왕산케이블카': { cls: 'fast', cap: '8인승 곤돌라', type: '분리형(자동순환식)', spd: '5.0', len: '3,742', time: '약 18분', tph: '1,800', feat: '국내 최장 편도 3.7km · 운행 100대 · 정상 1,458m', memo: '속도 5.0 m/s는 해외 리프트 자료 기준 — 공식 안내는 편도 약 18분만 밝힘', src: [{ t: '모나용평 공식 발왕산 관광케이블카', u: 'https://www.yongpyong.co.kr/kor/convenience/leports/gondola.do' }, { t: 'skiresort 발왕산 케이블카', u: 'https://www.skiresort.com/en/ski-resort/yongpyong/ski-lifts/l96085/' }] }
+      }
+    },
+    alpensia: {
+      srcs: [
+        { t: '알펜시아 공식 슬로프 소개', u: 'https://www.alpensia.com/ski/introduction-slope.do' },
+        { t: 'skiresort 리프트 제원', u: 'https://www.skiresort.com/en/ski-resort/alpensia-pyeongchangs-winter-olympic-park/ski-lifts/' }
+      ],
+      items: {
+        '1호기': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '583', time: '약 2:10', tph: '2,400', feat: 'Doppelmayr 2009년 · 알파 전용', su: 'https://www.skiresort.com/en/ski-resort/alpensia-pyeongchangs-winter-olympic-park/ski-lifts/l95816/' },
+        '2호기': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '679', time: '약 2:30', tph: '3,085', feat: 'Doppelmayr 2009년', su: 'https://www.skiresort.com/en/ski-resort/alpensia-pyeongchangs-winter-olympic-park/ski-lifts/l95815/' },
+        '3호기': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '687', time: '약 2:30', tph: '3,085', feat: 'Doppelmayr 2009년', su: 'https://www.skiresort.com/en/ski-resort/alpensia-pyeongchangs-winter-olympic-park/ski-lifts/l95814/' }
+      }
+    },
+    high1: {
+      srcs: [
+        { t: '하이원 공식 리프트 제원', u: 'https://www.high1.com/ski/slopeView.do?key=749&mode=g' },
+        { t: 'skiresort 리프트 제원', u: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/' }
+      ],
+      items: {
+        '주피터': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '950', time: '약 4분', tph: '2,400', feat: 'Doppelmayr 2008년', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91553/' },
+        '아테나': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '1,547', time: '약 6분', tph: '2,400', feat: 'Doppelmayr 2006년', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91544/' },
+        '아폴로': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '1,232', time: '약 6분', tph: '1,800', feat: 'Doppelmayr 2006년', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91551/' },
+        '제우스': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '1,912', time: '약 7분', tph: '2,400', feat: 'Doppelmayr 2006년', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91549/' },
+        '빅토리아': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '1,323', time: '약 5분', tph: '1,800', feat: 'Doppelmayr 2006년', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91550/' },
+        '헤라': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '1,221', time: '약 5분', tph: '2,400', feat: 'Doppelmayr 2006년', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91548/' },
+        '컨베어벨트': { cls: 'slow', cap: '1인승(벨트)', type: '컨베이어벨트(무빙워크)', spd: '0.70', len: '300', time: '확인불가', tph: '1,500', feat: '초급자용 무빙워크', memo: '소요 시간: 공식 리프트 표 약 5분 / 해외 자료 0.70 m/s 기준 약 7분 50초로 상이', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l112675/' },
+        '밸리': { cls: 'fast', cap: '8인승 곤돌라', type: '분리형(자동순환식)', spd: '5.0', len: '1,243', time: '약 6분', tph: '2,400', feat: 'Doppelmayr 2006년 · 운탄고도 케이블카', memo: '해외 자료 계산치(약 4분 30초)와 공식 소요 시간(약 6분)이 다름', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91546/' },
+        '마운틴': { cls: 'fast', cap: '8인승 곤돌라', type: '분리형(자동순환식)', spd: '5.0', len: '2,832', time: '약 12분', tph: '2,400', feat: 'Doppelmayr 2006년 · 마운틴 허브 경유', memo: '해외 자료 약 10분 — 공식 소요 시간(약 12분)과 다름', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91545/' },
+        '팰리스': { cls: 'fast', cap: '8인승 곤돌라', type: '분리형(자동순환식)', spd: '5.0', len: '2,523', time: '약 10분', tph: '2,400', feat: 'Doppelmayr 2006년 · 정상 1,340m 방면', memo: '해외 자료 약 9분 20초 — 공식 소요 시간(약 10분)과 다름', su: 'https://www.skiresort.com/en/ski-resort/high1-resort/ski-lifts/l91547/' }
+      }
+    },
+    wellihilli: {
+      srcs: [
+        { t: '웰리힐리파크 공식 슬로프 오픈현황', u: 'https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope' },
+        { t: 'skiresort 리프트 제원', u: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/' }
+      ],
+      items: {
+        '델타': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '580', time: '약 2:10', tph: '2,400', feat: 'Nippon Cable', su: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/l100998/' },
+        '브라보': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '860', time: '약 3:10', tph: '2,400', feat: 'Nippon Cable · 뉴브라보', memo: '구 브라보(고정식)는 철거되어 분리형 뉴브라보로 통합 — 공식 표에도 브라보 4인 860m', su: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/l100997/' },
+        '패밀리': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '4.0', len: '확인불가', time: '확인불가', tph: '2,000', feat: '', memo: '길이: 공식 오픈현황 표 743m / 해외 자료 473m로 상이해 확인불가(소요 시간도 2:10~3:00분대로 엇갈림)', su: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/l101000/' },
+        '알파': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '484', time: '약 1:50', tph: '2,400', feat: '', su: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/l100994/' },
+        '뉴알파': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '464', time: '약 1:40', tph: '2,400', feat: 'Nippon Cable', su: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/l100995/' },
+        '챌린지': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '765', time: '약 2:50', tph: '2,400', feat: 'Nippon Cable', su: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/l101001/' },
+        '에코': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '642', time: '약 2:20', tph: '2,400', feat: 'Nippon Cable', su: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/l100999/' },
+        '관광곤돌라': { cls: 'fast', cap: '8인승 곤돌라', type: '분리형(자동순환식)', spd: '5.0', len: '1,302', time: '약 4:50', tph: '2,400', feat: '스타익스프레스 곤돌라 · Nippon Cable 1995년', su: 'https://www.skiresort.com/en/ski-resort/welli-hilli-park/ski-lifts/l100993/' }
+      }
+    },
+    elysian: {
+      srcs: [
+        { t: '엘리시안 공식 스키 안내', u: 'https://www.elysian.co.kr/about-gangchon/ski' },
+        { t: 'skiresort 리프트 제원', u: 'https://www.skiresort.com/en/ski-resort/elysian-gangchon-resort/ski-lifts/' },
+        { t: 'remontees-mecaniques 리프트 기술 자료', u: 'https://remontees-mecaniques.net/bdd/site-chuncheon-1377.html' }
+      ],
+      items: {
+        'A1': { cls: 'slow', cap: '4인승', type: '고정형(고정순환식)', spd: '1.20', len: '219', time: '확인불가', tph: '1,080', feat: 'Poma 2002년 · 팬더(초급) 전용', memo: '소요 시간은 자료에 따라 약 2:55~3:20분, 길이도 211~219m로 조금씩 달라 확인불가(속도 1.20 m/s는 자료 일치)', su: 'https://www.skiresort.com/en/ski-resort/elysian-gangchon-resort/ski-lifts/l91406/' },
+        'A': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '4.0', len: '358', time: '약 1:40', tph: '2,400', feat: 'Poma 2002년 · 래빗(초급) 방면', memo: '해외 기술 자료는 길이 360m·소요 1:30분', su: 'https://www.skiresort.com/en/ski-resort/elysian-gangchon-resort/ski-lifts/l91404/' },
+        'B': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '4.0', len: '767', time: '약 3:30', tph: '2,400', feat: 'Poma 2002년', memo: '해외 기술 자료는 길이 747m·소요 3:10분', su: 'https://www.skiresort.com/en/ski-resort/elysian-gangchon-resort/ski-lifts/l91403/' },
+        'C': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '4.0', len: '816', time: '약 3:40', tph: '3,200', feat: 'Poma 2002년', memo: '해외 기술 자료는 길이 807m', su: 'https://www.skiresort.com/en/ski-resort/elysian-gangchon-resort/ski-lifts/l91401/' },
+        'D': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '4.0', len: '815', time: '약 3:40', tph: '2,400', feat: 'Poma 2002년', memo: '해외 기술 자료는 길이 795m·소요 3:20분', su: 'https://www.skiresort.com/en/ski-resort/elysian-gangchon-resort/ski-lifts/l91402/' },
+        'E': { cls: 'slow', cap: '4인승', type: '고정형(고정순환식)', spd: '확인불가', len: '538', time: '약 5:00', tph: '1,800', feat: 'Poma 2002년', memo: '속도: 해외 자료 2.0 m/s / 국내 자료 2.8 m/s로 상이 — 어느 쪽이든 3.0 m/s 이하 저속 기준', su: 'https://www.skiresort.com/en/ski-resort/elysian-gangchon-resort/ski-lifts/l91405/' },
+        '썬키드': { cls: 'unknown', cap: '확인불가', type: '컨베이어벨트(무빙워크)', spd: '확인불가', len: '확인불가', time: '확인불가', tph: '확인불가', feat: '초급자용 무빙워크', memo: '공식 개장 공지의 리프트 명단에 포함된 초급자용 무빙워크 — 속도·제원 공개 자료 없음' }
+      }
+    },
+    jisan: {
+      srcs: [
+        { t: '지산 공식 슬로프·리프트 소개', u: 'https://jisanresort.co.kr/w/ski/slopes/map.asp' },
+        { t: 'remontees-mecaniques 리프트 기술 자료', u: 'https://remontees-mecaniques.net/bdd/station-jisan-forest-resort-814.html' },
+        { t: 'skiresort 리프트 제원', u: 'https://www.skiresort.com/en/ski-resort/jisan-forest-resort/ski-lifts/' }
+      ],
+      items: {
+        '레몬': { cls: 'slow', cap: '4인승', type: '고정형(고정순환식)', spd: '확인불가', len: '확인불가', time: '확인불가', tph: '확인불가', feat: 'Doppelmayr 1996년 · 1·1-1번 초급 전용', memo: '고정식(고정순환식)이라 저속 — 속도 1.0~1.8 m/s, 길이 170~400m(공식 표 300m·현장 자료 273m), 수송 1,280~1,822명/h로 자료마다 크게 엇갈려 확인불가', su: 'https://www.remontees-mecaniques.net/bdd/reportage-tsf4-lemon-doppelmayr-4653.html' },
+        '오렌지': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '530', time: '약 2:30', tph: '2,400', feat: 'Doppelmayr 1996년', memo: '길이: 해외 기술 자료 530m / 현장 자료 515m — 공식 리프트 표는 300m로 슬로프 표 수치와 겹침. 설계 최대 5.0 m/s, 실제 운행은 더 느리다는 자료 있음', su: 'https://www.remontees-mecaniques.net/bdd/reportage-tsd4-orange-doppelmayr-4650.html' },
+        '뉴오렌지': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '확인불가', time: '확인불가', tph: '확인불가', feat: 'Doppelmayr · 열선 시트(의자 난방)', memo: '길이 700~750m, 소요 2:50~3:30분, 수송 2,800~3,200명/h로 자료가 엇갈려 확인불가. 열선 시트 장착은 자료 일치', su: 'https://www.remontees-mecaniques.net/bdd/reportage-tsd6-new-orange-doppelmayr-4649.html' },
+        '블루': { cls: 'fast', cap: '4인승', type: '분리형(자동순환식)', spd: '5.0', len: '확인불가', time: '약 2:50', tph: '2,400', feat: 'Doppelmayr 1996년 · 정상(전망대) 방면', memo: '길이: 공식 720m / 760m / 820m로 자료가 달라 확인불가 — 소요 시간은 2:45~2:50분', su: 'https://www.remontees-mecaniques.net/bdd/reportage-tsd4-blue-doppelmayr-4647.html' },
+        '실버': { cls: 'fast', cap: '6인승', type: '분리형(자동순환식)', spd: '5.0', len: '632', time: '약 2:20', tph: '3,200', feat: 'Doppelmayr 1999년', memo: '소요 시간: 해외 자료 2:10분 / 2:20분. 공식 리프트 표의 870m는 슬로프 길이와 겹쳐 신뢰하기 어려워 해외 자료의 632m를 사용', su: 'https://www.remontees-mecaniques.net/bdd/reportage-tsd6-silver-doppelmayr-4644.html' },
+        '썬키드': { cls: 'unknown', cap: '확인불가', type: '컨베이어벨트(에스컬레이터형)', spd: '확인불가', len: '확인불가', time: '확인불가', tph: '확인불가', feat: '초급자용 컨베이어벨트', memo: '공식 슬로프 맵에 선키드(에스컬레이터)로 안내 — 속도·제원 공개 자료 없음' }
+      }
     }
   };
 
@@ -3273,9 +3460,15 @@
   setInterval(recCheckRollover, 60 * 1000);
   /* @@REC-AUTO-END@@ */
 
-  function liftStatusChip(it) {
+  function liftClassOf(rk, n) {
+    const it = LIFT_SPECS[rk] && LIFT_SPECS[rk].items && LIFT_SPECS[rk].items[n];
+    return (it && it.cls) || 'unknown';
+  }
+
+  function liftStatusChip(rk, it) {
     const st = LIFT_STATUS[it && it.st] || LIFT_STATUS.closed;
-    return `<span class="slope-chip lift-chip ${st.cls}">${it.n}<small>${st.label}</small></span>`;
+    const cc = LIFT_CLS[liftClassOf(rk, it.n)] || LIFT_CLS.unknown;
+    return `<button type="button" class="slope-chip lift-chip ${st.cls}" data-lift="${rk}|${it.n}"><span class="lift-cls ${cc.cls}">${cc.label}</span>${it.n}<small>${st.label}</small></button>`;
   }
 
   function renderLifts() {
@@ -3286,7 +3479,7 @@
       const stRows = (data.status || []).map(g => `
         <div class="slope-group lift-group">
           ${g.g ? `<span class="lvl-badge ${g.cls || 'lvl-etc'}">${g.g}</span>` : ''}
-          <div class="slope-chips">${(g.items || []).map(liftStatusChip).join('')}</div>
+          <div class="slope-chips">${(g.items || []).map(it => liftStatusChip(rk, it)).join('')}</div>
         </div>
       `).join('');
       const guides = (data.guide || []).map(r => `
@@ -3295,8 +3488,51 @@
           <div style="font-size:13.5px;line-height:1.55;color:var(--text);flex:1;min-width:0;">${r.desc}</div>
         </div>
       `).join('');
-      box.innerHTML = `<div class="sub-head"><span>🚠 리프트별 동선 · 오픈 현황</span><small>● 초록 = 운행 중 (주/야간)</small></div><div class="lift-status">${stRows}</div>${data.note ? `<div class="lift-note">${data.note}</div>` : ''}${guides ? `<div class="lift-guide-title">🚡 어느 리프트 → 어느 슬로프 동선 가이드</div>${guides}` : ''}`;
+      box.innerHTML = `<div class="sub-head"><span>🚠 리프트별 동선 · 오픈 현황</span><small>● 초록 = 운행 중 · 칩을 누르면 제원</small></div><div class="lift-crit">분류 기준: ${LIFT_CLS_CRITERIA}</div><div class="lift-status">${stRows}</div>${data.note ? `<div class="lift-note">${data.note}</div>` : ''}${guides ? `<div class="lift-guide-title">🚡 어느 리프트 → 어느 슬로프 동선 가이드</div>${guides}` : ''}`;
     });
+  }
+
+  function openLiftModal(rk, name) {
+    const data = RESORT_LIFTS[rk] || {};
+    let st = null;
+    (data.status || []).forEach(g => (g.items || []).forEach(it => { if (it.n === name) st = it; }));
+    const spec = (LIFT_SPECS[rk] && LIFT_SPECS[rk].items && LIFT_SPECS[rk].items[name]) || {};
+    const stInfo = LIFT_STATUS[st && st.st] || LIFT_STATUS.closed;
+    const cc = LIFT_CLS[spec.cls] || LIFT_CLS.unknown;
+    document.getElementById('liftModalTitle').textContent = name;
+    const clsEl = document.getElementById('liftModalCls');
+    clsEl.textContent = cc.label;
+    clsEl.className = `badge ${cc.cls}`;
+    const openEl = document.getElementById('liftModalOpen');
+    openEl.textContent = stInfo.label;
+    openEl.className = `badge ${stInfo.cls === 'is-open' ? 'open' : 'closed'}`;
+    document.getElementById('liftModalSub').textContent = `${RESORT_NAMES[rk]} · 리프트 제원 · 고속 4.0m/s↑ 분리형 / 저속 3.0m/s↓ 고정형`;
+
+    const na = '확인불가';
+    const spd = (spec.spd && spec.spd !== na) ? `${spec.spd} m/s` : na;
+    const len = (spec.len && spec.len !== na) ? `${spec.len} m` : na;
+    const tph = (spec.tph && spec.tph !== na) ? `${spec.tph} 명/시간` : na;
+    const specs = [
+      ['탑승 인원', spec.cap || na],
+      ['구동 방식', spec.type || na],
+      ['이동 속도', spd],
+      ['길이', len],
+      ['편도 소요 시간', spec.time || na],
+      ['시간당 수송 능력', tph],
+      spec.feat ? ['특징', spec.feat] : null
+    ].filter(Boolean);
+    const grid = document.getElementById('liftModalGrid');
+    grid.innerHTML = specs.map(([k, v], i) => `<div class="spec-box${(spec.feat && i === specs.length - 1) ? ' wide' : ''}"><div class="sk">${k}</div><div class="sv">${v}</div></div>`).join('');
+    const noteEl = document.getElementById('liftModalNote');
+    noteEl.textContent = spec.memo || '';
+    noteEl.style.display = spec.memo ? '' : 'none';
+    const srcs = (spec.src || []).concat((LIFT_SPECS[rk] && LIFT_SPECS[rk].srcs) || []);
+    const srcBox = document.getElementById('liftModalSrcBox');
+    srcBox.style.display = srcs.length ? '' : 'none';
+    document.getElementById('liftModalSrc').innerHTML = srcs.map(s => `<a href="${s.u}" target="_blank" rel="noopener noreferrer">${s.t}</a>`).join('');
+    const lm = document.getElementById('liftModal');
+    lm.classList.add('open');
+    lm.setAttribute('aria-hidden', 'false');
   }
 
   function renderSlopes() {
@@ -4335,6 +4571,12 @@
       renderCamGrids();
       return;
     }
+    const liftBtn = e.target.closest('[data-lift]');
+    if (liftBtn) {
+      const parts = liftBtn.getAttribute('data-lift').split('|');
+      openLiftModal(parts[0], parts.slice(1).join('|'));
+      return;
+    }
     const slopeBtn = e.target.closest('[data-slope]');
     if (slopeBtn) {
       const [rk, gi, si] = slopeBtn.getAttribute('data-slope').split('|');
@@ -4438,6 +4680,18 @@
   });
   document.getElementById('slopeModal').addEventListener('click', (e) => {
     if (e.target.id === 'slopeModal') {
+      e.target.classList.remove('open');
+      e.target.setAttribute('aria-hidden', 'true');
+    }
+  });
+
+  document.getElementById('liftModalClose').addEventListener('click', () => {
+    const lm = document.getElementById('liftModal');
+    lm.classList.remove('open');
+    lm.setAttribute('aria-hidden', 'true');
+  });
+  document.getElementById('liftModal').addEventListener('click', (e) => {
+    if (e.target.id === 'liftModal') {
       e.target.classList.remove('open');
       e.target.setAttribute('aria-hidden', 'true');
     }
