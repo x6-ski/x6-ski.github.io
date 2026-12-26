@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-26T08:27:39+09:00",
- "checked_at": "2026-12-26T08:27:39+09:00",
+ "updated_at": "2026-12-26T12:36:26+09:00",
+ "checked_at": "2026-12-26T12:36:26+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -88,8 +88,8 @@
     "빅토리아": "closed",
     "헤라": "closed",
     "밸리": "both",
-    "마운틴": "closed",
-    "팰리스": "closed"
+    "마운틴": "both",
+    "팰리스": "day"
    }
   },
   "wellihilli": {
@@ -232,7 +232,8 @@
    "943",
    "944",
    "945",
-   "946"
+   "946",
+   "947"
   ],
   "elysian": [
    "12825",
@@ -304,6 +305,13 @@
    }
   ],
   "wellihilli": [
+   {
+    "id": "947",
+    "title": "스노우파크 추가 오픈 안내",
+    "date": "2026-12-26",
+    "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=947",
+    "side": true
+   },
    {
     "id": "946",
     "title": "비씨카드 온라인 예약 할인 안내",
