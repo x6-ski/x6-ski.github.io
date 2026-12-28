@@ -10,7 +10,9 @@
  *         서버 최신본을 받아 둔다. (브라우저 HTTP 캐시·SW 캐시를 모두 건너뛴다)
  *      ③ 최신본의 HTML 본문이 기존 캐시와 다르면 ./index.html을 갱신하고,
  *         (GitHub Pages 는 데이터 파일만 바뀐 재배포에도 index.html 의 etag·last-modified 를 새로 찍으므로 헤더는 비교하지 않는다)
- *         열려 있는 창들에 client.postMessage({ type: 'X6_SHELL_UPDATED' }) 로 알린다.
+ *         열려 있는 창들에 client.postMessage({ type: 'X6_SHELL_UPDATED', id, note, label, fallback }) 로 알린다.
+ *         → 새 화면의 meta x6-update-id / x6-update-note 사유를 함께 보낸다. 같은 id 이거나 사유 meta 가 없으면
+ *           fallback: true 와 id 'html-<hash>', note '화면 구성이 조금 업데이트됐어요.' 로 보낸다.
  *         → 화면은 🔄 버튼 점 배지·토스트로만 알려 방해하지 않고, 다음 열기부터 캐시된 새 화면이 즉시 뜬다.
  *      ④ 캐시가 전혀 없는 최초 방문일 때만 네트워크 응답을 기다려 반환한다.
  *    (2026-12-20: 앱이 전날 화면을 계속 보여준 문제 → 화면은 cache:'no-store' 로 항상 서버 최신본을 받게 했지만,
@@ -85,12 +87,79 @@ async function shellChanged(cached, fresh) {
   }
 }
 
-/* 열려 있는 창들에 "서버 화면이 캐시보다 새롭다"고 알린다 */
-async function notifyShellUpdated() {
+const UPDATE_FALLBACK_NOTE = '화면 구성이 조금 업데이트됐어요.';
+
+/* HTML entity 기본 디코딩 (meta content 에 &quot; 등이 들어갔을 때) */
+function decodeHtmlEntities(s) {
+  return String(s == null ? '' : s)
+    .replace(/&quot;/g, '"')
+    .replace(/&#34;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/* HTML 문자열에서 <meta name="x6-update-id|x6-update-note" content="..."> 를 추출한다 */
+function readUpdateMeta(htmlText) {
+  const text = String(htmlText == null ? '' : htmlText);
+  function metaContent(name) {
+    const tagRe = new RegExp('<meta\\b[^>]*\\bname=["\']' + name + '["\'][^>]*>', 'i');
+    const m = tagRe.exec(text);
+    if (!m) return '';
+    const contentMatch = /\bcontent=["\']([^"\']*)["\']/i.exec(m[0]);
+    return contentMatch ? decodeHtmlEntities(contentMatch[1]).trim() : '';
+  }
+  return { id: metaContent('x6-update-id'), note: metaContent('x6-update-note') };
+}
+
+/* 짧은 해시(id 뒤에 붙일 용도) — djb2 */
+function simpleHash(text) {
+  const str = String(text == null ? '' : text);
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+/* ISO 시각을 화면 표시용 KST '12/28(월) 19:15' 로 바꾼다 */
+function shortKstLabel(iso) {
+  const t = Date.parse(String(iso == null ? '' : iso));
+  if (isNaN(t)) return '';
+  const k = new Date(t + 9 * 60 * 60 * 1000);
+  const wd = ['일', '월', '화', '수', '목', '금', '토'][k.getUTCDay()];
+  const p = (n) => (n < 10 ? '0' : '') + n;
+  return (k.getUTCMonth() + 1) + '/' + k.getUTCDate() + '(' + wd + ') ' + p(k.getUTCHours()) + ':' + p(k.getUTCMinutes());
+}
+
+/* 바뀐 HTML 의 업데이트 사유를 만든다.
+   - fresh 에 새 x6-update-id 가 있고 cached 와 다르면 그 id 와 note(없으면 기본 문구), label(시각)
+   - fresh 의 id 가 비었거나 cached 와 같으면(사유 meta 없이 본문만 바뀜) fallback: true, id 'html-<hash>' */
+function buildShellUpdatePayload(cachedText, freshText) {
+  const freshMeta = readUpdateMeta(freshText);
+  const cachedMeta = readUpdateMeta(cachedText);
+  if (freshMeta.id && freshMeta.id !== cachedMeta.id) {
+    return {
+      id: freshMeta.id,
+      note: freshMeta.note || UPDATE_FALLBACK_NOTE,
+      label: shortKstLabel(freshMeta.id),
+      fallback: false,
+    };
+  }
+  return {
+    id: 'html-' + simpleHash(freshText),
+    note: UPDATE_FALLBACK_NOTE,
+    label: shortKstLabel(new Date().toISOString()),
+    fallback: true,
+  };
+}
+
+/* 열려 있는 창들에 "서버 화면이 캐시보다 새롭다"고 알린다 (새 화면의 업데이트 사유 payload 포함) */
+async function notifyShellUpdated(payload) {
   try {
+    const msg = Object.assign({ type: 'X6_SHELL_UPDATED' }, payload || {});
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     list.forEach((client) => {
-      try { client.postMessage({ type: 'X6_SHELL_UPDATED' }); } catch (_) {}
+      try { client.postMessage(msg); } catch (_) {}
     });
   } catch (_) {}
 }
@@ -108,10 +177,25 @@ async function handleShellRequest(event, req) {
       if (!res || !res.ok || res.type !== 'basic') return res || null;
       let changed = false;
       try { changed = await shellChanged(cached, res); } catch (_) { changed = true; }
-      // ③ 내용이 다르거나 처음 저장할 때만 캐시 갱신 → 다르면 열린 창들에 알림
+      // ③ 내용이 다르거나 처음 저장할 때만 캐시 갱신 → 다르면 열린 창들에 사유와 함께 알림
       if (changed) {
+        let payload = null;
+        if (hadCache) {
+          try {
+            const a = cached ? await cached.clone().text() : '';
+            const b = await res.clone().text();
+            payload = buildShellUpdatePayload(a, b);
+          } catch (_) {
+            payload = {
+              id: 'html-' + simpleHash(String(Date.now())),
+              note: UPDATE_FALLBACK_NOTE,
+              label: shortKstLabel(new Date().toISOString()),
+              fallback: true,
+            };
+          }
+        }
         try { await cache.put(SHELL_KEY, res.clone()); } catch (_) {}
-        if (hadCache) notifyShellUpdated();
+        if (hadCache) await notifyShellUpdated(payload);
       }
       return res;
     })

@@ -73,6 +73,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>X6+ 스키장 웹캠 &amp; 날씨</title>
+<meta name="x6-update-id" content="2026-12-28T19:15:00+09:00">
+<meta name="x6-update-note" content="빨간 점 사유 표시 및 확인 후 자동 숨김 기능을 추가했어요.">
 <style>
   :root {
     --bg: #101214;
@@ -1683,7 +1685,7 @@
        기본은 hidden 이라 데이터가 없거나(미니앱·파일 열기) 닫은 뒤에는 자리를 차지하지 않는다. -->
   <div class="chg-banner" id="chgBanner" role="status" aria-live="polite" hidden>
     <div class="chg-head">
-      <span class="chg-title">✨ 방금 바뀐 내용</span>
+      <span class="chg-title" id="chgTitle">✨ 방금 바뀐 내용</span>
       <span class="chg-time" id="chgTime"></span>
       <button class="chg-close" id="chgClose" type="button" aria-label="변경 안내 닫기">✕</button>
     </div>
@@ -4709,8 +4711,15 @@
       if (document.getElementById('cmpView').classList.contains('active')) loadCompareWeather();
       renderWeatherPanel();
     } catch {}
-    /* 날씨를 받은 뒤 화면 껍데기(슬로프 현황·공지)도 최신본으로 다시 받는다 */
-    if (ok) await hardReloadShell(btn);
+    /* 날씨를 받은 뒤 화면 껍데기(슬로프 현황·공지)도 최신본으로 다시 받는다.
+       빨간 점이 붙은 🔄 로 새 화면에 들어가면, 새 화면이 업데이트 사유 배너를 보여 줄 수 있게
+       사유를 sessionStorage 에 넘겨 둔다. */
+    if (ok) {
+      if (typeof window !== 'undefined' && typeof window.__x6PrepareShellReload === 'function') {
+        try { window.__x6PrepareShellReload(); } catch (e) {}
+      }
+      await hardReloadShell(btn);
+    }
     btn.disabled = false; btn.textContent = '🔄';
   });
 
@@ -5475,29 +5484,53 @@
   })();
 </script>
 <script>
-  /* 최상단 변경 요약 배너: data/status.json 의 last_changes 를 받아 표시한다.
-     - 아직 닫지 않은 last_changes.id 이면 표시
-     - 닫으면 x6_dismissed_change_id 에 현재 id 를 저장하고, 같은 id 는 새로고침해도 다시 펼치지 않는다
-     - 진짜 새 last_changes.id 일 때만 다시 보여 준다 */
+  /* 최상단 변경 요약 배너: 화면 업데이트 사유와 data/status.json 의 last_changes 를 보여 준다.
+     - 업데이트 사유(meta x6-update-id/x6-update-note 또는 sessionStorage x6_pending_shell_update)가
+       아직 안 본 id 이면 #chgBanner 에 표시하고, 표시하는 즉시 x6_seen_update_id 로 읽음 처리한다.
+     - last_changes 는 아직 닫지 않은 id 이면 표시하고, 표시하는 즉시 x6_dismissed_change_id 로 읽음 처리해
+       ✕ 를 따로 누르지 않아도 다음번에는 다시 뜨지 않는다.
+     - 업데이트 사유보다 오래된 last_changes 는 업데이트 배너를 덮어쓰지 않는다. */
   (function () {
     var banner = document.getElementById('chgBanner');
     if (!banner) return;
+    var titleEl = document.getElementById('chgTitle');
     var listEl = document.getElementById('chgList');
     var timeEl = document.getElementById('chgTime');
     var closeBtn = document.getElementById('chgClose');
+    var DEFAULT_NOTE = '화면 구성이 조금 업데이트됐어요.';
     var currentId = '';
+    var currentKind = '';
+    var initDone = false;
+    var updateNoteShown = false;
+    var shownUpdateId = '';
     function readStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function writeStore(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-    function hide() { banner.hidden = true; }
-    function show(lc) {
-      if (!lc || !lc.items || !lc.items.length) { hide(); return; }
-      var id = String(lc.id || lc.label || '');
-      if (id && readStore('x6_dismissed_change_id') === id) { hide(); return; }
-      currentId = id;
-      if (timeEl) timeEl.textContent = lc.label || '';
+    function parseTime(v) {
+      var t = Date.parse(String(v || ''));
+      return isNaN(t) ? NaN : t;
+    }
+    function seenUpdateTime() {
+      var seenId = readStore('x6_seen_update_id') || '';
+      var t = parseTime(seenId);
+      if (!isNaN(t)) return t;
+      var at = Number(readStore('x6_seen_update_at') || '');
+      return isNaN(at) ? NaN : at;
+    }
+    function shortLabel(id) {
+      var t = parseTime(id);
+      if (isNaN(t)) return '';
+      var k = new Date(t + 9 * 60 * 60 * 1000);
+      var wd = ['일', '월', '화', '수', '목', '금', '토'][k.getUTCDay()];
+      function p(n) { return (n < 10 ? '0' : '') + n; }
+      return (k.getUTCMonth() + 1) + '/' + k.getUTCDate() + '(' + wd + ') ' + p(k.getUTCHours()) + ':' + p(k.getUTCMinutes());
+    }
+    function hide() { banner.hidden = true; currentKind = ''; }
+    function render(title, label, items) {
+      if (titleEl) titleEl.textContent = title;
+      if (timeEl) timeEl.textContent = label || '';
       if (listEl) {
         listEl.innerHTML = '';
-        lc.items.forEach(function (s) {
+        items.forEach(function (s) {
           var li = document.createElement('li');
           li.textContent = String(s);
           listEl.appendChild(li);
@@ -5505,11 +5538,91 @@
       }
       banner.hidden = false;
     }
+    function showUpdateNote(info) {
+      if (!info || !info.id) return false;
+      var id = String(info.id);
+      var seenId = readStore('x6_seen_update_id') || '';
+      if (seenId === id) {
+        if (currentKind === 'update') hide();
+        return false;
+      }
+      var idTime = parseTime(id);
+      var seenTime = seenUpdateTime();
+      if (seenId && !isNaN(idTime) && !isNaN(seenTime) && idTime <= seenTime) {
+        if (currentKind === 'update') hide();
+        return false;
+      }
+      currentId = id;
+      currentKind = 'update';
+      updateNoteShown = true;
+      shownUpdateId = id;
+      render('✨ 업데이트 안내', info.label || shortLabel(id), [info.note || DEFAULT_NOTE]);
+      /* 사유가 화면에 뜬 순간 바로 읽음 처리 — ✕ 를 따로 누르지 않아도 다음번에는 다시 뜨지 않는다 */
+      writeStore('x6_seen_update_id', id);
+      writeStore('x6_seen_update_at', String(Date.now()));
+      return true;
+    }
+    function showLastChanges(lc) {
+      initUpdateNote();
+      if (!lc || !lc.items || !lc.items.length) {
+        if (currentKind === 'changes') hide();
+        return;
+      }
+      var id = String(lc.id || lc.label || '');
+      if (id && readStore('x6_dismissed_change_id') === id) {
+        if (currentKind === 'changes') hide();
+        return;
+      }
+      /* 이번 화면에서 업데이트 사유를 보여 줬거나, 이미 본 업데이트가 이 last_changes 보다
+         같거나 최신이면 옛 슬로프 변동으로 덮어쓰지 않는다. 더 새로운 확정 변동만 표시한다. */
+      var updateRef = updateNoteShown ? shownUpdateId : (readStore('x6_seen_update_id') || '');
+      if (updateRef) {
+        var lcTime = parseTime(id);
+        var refTime = parseTime(updateRef);
+        if (isNaN(refTime)) refTime = seenUpdateTime();
+        var lcNewer = !isNaN(lcTime) && !isNaN(refTime) && lcTime > refTime;
+        if (!lcNewer) return;
+      }
+      currentId = id;
+      currentKind = 'changes';
+      render('✨ 방금 바뀐 내용', lc.label || '', lc.items);
+      /* 배너가 실제로 화면에 뜬 순간 읽음 처리 — ✕ 없이도 다음번 앱 열기에는 다시 안 뜬다 */
+      if (id) writeStore('x6_dismissed_change_id', id);
+    }
+    function readPending() {
+      try {
+        var raw = sessionStorage.getItem('x6_pending_shell_update');
+        if (!raw) return null;
+        sessionStorage.removeItem('x6_pending_shell_update');
+        var o = JSON.parse(raw);
+        return o && o.id ? o : null;
+      } catch (e) { return null; }
+    }
+    function readMeta() {
+      try {
+        var m = document.querySelector('meta[name="x6-update-id"]');
+        var n = document.querySelector('meta[name="x6-update-note"]');
+        var id = m ? String(m.getAttribute('content') || '').trim() : '';
+        var note = n ? String(n.getAttribute('content') || '').trim() : '';
+        if (!id) return null;
+        return { id: id, note: note || DEFAULT_NOTE, label: shortLabel(id) };
+      } catch (e) { return null; }
+    }
+    function initUpdateNote() {
+      if (initDone) return;
+      initDone = true;
+      var info = readPending();
+      if (!info) info = readMeta();
+      if (info) showUpdateNote(info);
+    }
     if (closeBtn) closeBtn.addEventListener('click', function () {
-      if (currentId) writeStore('x6_dismissed_change_id', currentId);
+      if (currentKind === 'changes' && currentId) writeStore('x6_dismissed_change_id', currentId);
+      else if (currentKind === 'update' && currentId) writeStore('x6_seen_update_id', currentId);
       hide();
     });
-    window.__x6ShowLastChanges = show;
+    window.__x6ShowUpdateNote = showUpdateNote;
+    window.__x6ShowLastChanges = showLastChanges;
+    initUpdateNote();
   })();
 </script>
 <script>
@@ -5533,18 +5646,50 @@
       });
       /* 서비스 워커(sw.js v3)가 "서버 화면이 캐시보다 새롭다"고 알리면(X6_SHELL_UPDATED)
          화면을 강제로 바꾸지 않고 🔄 버튼의 빨간 점 배지 + 가벼운 토스트로만 안내한다.
-         서비스 워커가 이미 새 화면을 캐시에 넣어 두었으므로, 토스트를 누르면(일반 새로고침)
-         곧바로 새 화면이 뜨고, 그냥 닫아도 다음에 열 때 새 화면이 즉시 뜬다. */
+         서비스 워커가 새 화면의 업데이트 사유(id, note, label)를 함께 보내 주면 토스트에 사유를 짧게 넣고,
+         토스트나 빨간 점이 붙은 🔄 를 누르면 그 사유를 sessionStorage(x6_pending_shell_update)에 넘긴 뒤
+         새 화면으로 들어간다. 새 화면은 그 사유를 #chgBanner 에 띄우고 즉시 읽음 처리한다.
+         이미 x6_seen_update_id 로 확인한 업데이트 id 는 빨간 점도 토스트도 다시 띄우지 않는다. */
       (function () {
         var shown = false;
+        var lastInfo = null;
+        var DEFAULT_NOTE = '화면 구성이 조금 업데이트됐어요.';
+        function readSeen() { try { return localStorage.getItem('x6_seen_update_id') || ''; } catch (e) { return ''; } }
         function dismissToast(t) {
           if (!t) return;
           t.style.opacity = '0';
           setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 220);
         }
-        function showShellUpdated() {
-          if (shown) return;
+        function queueShellUpdate(info) {
+          if (!info || !info.id) return;
+          try {
+            sessionStorage.setItem('x6_pending_shell_update', JSON.stringify({
+              id: String(info.id),
+              note: info.note || DEFAULT_NOTE,
+              label: info.label || ''
+            }));
+          } catch (e) {}
+        }
+        function toastText(info) {
+          var note = (info && info.note) || DEFAULT_NOTE;
+          return '새 업데이트: ' + note + ' — 누르면 반영돼요';
+        }
+        function showShellUpdated(info) {
+          if (!info || !info.id) {
+            info = { id: 'shell-' + Date.now(), note: DEFAULT_NOTE, label: '' };
+          }
+          if (readSeen() === String(info.id)) return;   /* 이미 확인한 업데이트 — 빨간 점·토스트 안 띄움 */
+          if (shown) {
+            /* 같은 화면을 보는 동안 더 새 업데이트가 또 오면 사유만 최신으로 바꾼다 */
+            if (lastInfo && lastInfo.id !== info.id) {
+              lastInfo = info;
+              var oldToast = document.getElementById('shellUpdateToast');
+              if (oldToast) oldToast.textContent = toastText(info);
+            }
+            return;
+          }
           shown = true;
+          lastInfo = info;
           var btn = document.getElementById('refreshBtn');
           if (btn && !document.getElementById('shellUpdateDot')) {
             try {
@@ -5554,17 +5699,18 @@
               dot.setAttribute('aria-hidden', 'true');
               dot.style.cssText = 'position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px rgba(15,23,42,.9);pointer-events:none;';
               btn.appendChild(dot);
-              btn.setAttribute('title', '새 소식이 있어요, 눌러서 새로고침');
+              btn.setAttribute('title', toastText(info));
             } catch (e) {}
           }
           if (document.getElementById('shellUpdateToast')) return;
           var t = document.createElement('button');
           t.id = 'shellUpdateToast';
           t.type = 'button';
-          t.textContent = '새 소식이 있어요, 눌러서 새로고침';
-          t.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9990;border:1px solid #3b82f6;border-radius:999px;padding:10px 16px;background:rgba(15,23,42,.95);color:#fff;font-size:13.5px;font-weight:700;line-height:1;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;transition:opacity .2s;font-family:inherit;';
+          t.textContent = toastText(info);
+          t.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9990;max-width:calc(100vw - 28px);border:1px solid #3b82f6;border-radius:18px;padding:11px 16px;background:rgba(15,23,42,.95);color:#fff;font-size:13.5px;font-weight:700;line-height:1.35;text-align:center;white-space:normal;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;transition:opacity .2s;font-family:inherit;';
           t.addEventListener('click', function () {
             dismissToast(t);
+            queueShellUpdate(lastInfo || info);
             try {
               if (typeof window.hardReloadShell === 'function') window.hardReloadShell(document.getElementById('refreshBtn'));
               else location.reload();
@@ -5573,10 +5719,14 @@
           document.body.appendChild(t);
           setTimeout(function () { dismissToast(t); }, 12000);
         }
+        /* 빨간 점이 붙은 🔄 를 누른 경우 새 화면에서 사유 배너를 보여 줄 수 있게 넘긴다 */
+        window.__x6PrepareShellReload = function () {
+          if (lastInfo) queueShellUpdate(lastInfo);
+        };
         if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
           navigator.serviceWorker.addEventListener('message', function (ev) {
             var d = ev && ev.data;
-            if (d && d.type === 'X6_SHELL_UPDATED') showShellUpdated();
+            if (d && d.type === 'X6_SHELL_UPDATED') showShellUpdated(d);
           });
         }
       })();
