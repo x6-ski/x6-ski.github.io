@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""X6+ 6개 스키장 공식 현황 자동 수집 → data/status.json·data/state.json 갱신 (+ntfy)
+"""X6+ 6개 스키장 공식 현황 자동 수집 → data/status.json·data/state.json 갱신
 
 GitHub Actions(.github/workflows/update-x6.yml)에서 매시간 실행한다.
 브라우저 없이 urllib HTTP 요청만으로 6곳 공식 페이지를 읽는다.
@@ -8,15 +8,16 @@ GitHub Actions(.github/workflows/update-x6.yml)에서 매시간 실행한다.
   1) 6개 스키장 공식 슬로프·리프트 현황, 공지 목록을 수집·정규화
   2) data/state.json 의 직전 스냅샷과 비교 → 실제 변동이 있을 때만
      data/status.json(화면 오버레이용)·data/state.json 을 갱신
-  3) 운영 변동(슬로프/리프트 오픈·마감·주야간 변경, 임시 휴장 등)이 감지되면 ntfy 발송
-     (환경변수 X6_NTFY_TOPIC + X6_NOTIFY=1 일 때만)
+  3) 운영 변동(슬로프/리프트 오픈·마감·주야간 변경, 임시 휴장 등)은 status.json 의 last_changes 와
+     채팅 알림으로만 전한다 (2026-12-28 사용자 요청으로 ntfy 발송을 꺼 두었다. 워크플로가
+     X6_NTFY_TOPIC·X6_NOTIFY 를 넘기지 않아 확정 변동이 있어도 ntfy 는 보내지 않는다)
   4) 대표 웹캠 스트림 URL 6개를 가벼운 GET 으로 확인 → 이상 시 상태 JSON·로그에 기록
 
 2026-12-28 오탐 방어
   - 정상이던 리조트가 stale/빈 표로 돌아오면 덮어쓰지 않고 일시 오류로 보류
   - 변동은 확장(신규 오픈·확대)과 축소·중단·빠짐으로 나눠, 같은 실행 안 재조회로 확인
   - 확장은 재조회까지 같으면 즉시 확정, 축소·중단·빠짐은 pending_diffs 에 기록만 하고
-    다음 실행(30분 이상 뒤)에 같은 변동이 또 확인돼야 확정 (그때만 반영·ntfy)
+    다음 실행(30분 이상 뒤)에 같은 변동이 또 확인돼야 확정 (그때만 반영)
 
 옵션
   --dry-run     파일을 쓰거나 알림을 보내지 않고 수집 결과만 출력

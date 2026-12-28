@@ -21,9 +21,6 @@ jobs:
         with:
           fetch-depth: 0
       - name: 공식 현황 수집
-        env:
-          X6_NTFY_TOPIC: ${{ secrets.X6_NTFY_TOPIC }}
-          X6_NOTIFY: '1'
         run: python3 scripts/update_x6.py
       - name: 변동 시 커밋·푸시
         run: |
