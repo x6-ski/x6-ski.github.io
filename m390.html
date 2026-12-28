@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X6 390px 확인용 임시 페이지</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #1f2937; }
+  .bar { height: 18px; line-height: 18px; font: 600 11px/18px sans-serif; color: #e2e8f0; padding: 0 6px; white-space: nowrap; overflow: hidden; }
+  .frame { width: 390px; height: 900px; border: 0; display: block; background: #fff; }
+</style>
+</head>
+<body>
+<div class="bar">390px 모바일 확인용 임시 페이지 · <span id="iw">-</span></div>
+<iframe class="frame" id="fr"></iframe>
+<script>
+  var fr = document.getElementById('fr');
+  var iw = document.getElementById('iw');
+  fr.src = './index.html?m390=' + Date.now();
+  fr.addEventListener('load', function () {
+    try { iw.textContent = 'innerWidth ' + fr.contentWindow.innerWidth; } catch (e) {}
+  });
+</script>
+</body>
+</html>
