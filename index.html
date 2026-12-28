@@ -1585,6 +1585,36 @@
   html.force-mobile #newsSection { scroll-margin-top: 166px; }
   html.force-mobile.fm-narrow .sync-bar > span:first-child { display: none; }
   html.force-mobile.fm-narrow .sync-bar { justify-content: flex-start; }
+  /* 최상단 변경 요약 배너 — data/status.json 의 last_changes 를 받았을 때만 보인다 */
+  .chg-banner {
+    max-width: 960px;
+    margin: 8px auto 2px;
+    padding: 8px 10px 10px 13px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  }
+  .chg-banner[hidden] { display: none; }
+  .chg-head { display: flex; align-items: center; gap: 6px; }
+  .chg-title { font-weight: 800; font-size: 14px; letter-spacing: -0.01em; }
+  .chg-time { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .chg-close {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    width: 44px; height: 44px; margin: -10px -8px -10px 0; padding: 0;
+    font-size: 16px; line-height: 1; cursor: pointer; border-radius: 10px; flex-shrink: 0;
+  }
+  .chg-close:active { background: var(--surface); }
+  .chg-list { margin: 2px 0 0; padding: 0; list-style: none; }
+  .chg-list li {
+    position: relative; padding: 2px 0 2px 13px;
+    font-size: 13.5px; line-height: 1.45; word-break: keep-all;
+  }
+  .chg-list li::before {
+    content: "•"; position: absolute; left: 1px; top: 2px;
+    color: var(--accent); font-weight: 800;
+  }
 
   /* ---------- 변환 APK(WebView) PC 폭 강제 렌더 → 폰 레이아웃 복원 ----------
      viewport 메타가 무시돼 980px 로 그려지는 환경에서는 미디어쿼리가 980px 기준으로
@@ -1673,6 +1703,16 @@
 </header>
 
 <div class="wrap">
+  <!-- 최상단 변경 요약 배너: data/status.json 의 last_changes 를 읽어 바뀐 내용을 풀어 써 보여 준다.
+       기본은 hidden 이라 데이터가 없거나(미니앱·파일 열기) 닫은 뒤에는 자리를 차지하지 않는다. -->
+  <div class="chg-banner" id="chgBanner" role="status" aria-live="polite" hidden>
+    <div class="chg-head">
+      <span class="chg-title">✨ 방금 바뀐 내용</span>
+      <span class="chg-time" id="chgTime"></span>
+      <button class="chg-close" id="chgClose" type="button" aria-label="변경 안내 닫기">✕</button>
+    </div>
+    <ul class="chg-list" id="chgList"></ul>
+  </div>
   <div class="dash-view" id="dashView">
     <div class="resort-tabs" id="resortTabs">
       <button class="rtab active" data-resort="yongpyong" type="button">모나 용평</button>
@@ -4672,6 +4712,10 @@
 
   document.getElementById('refreshBtn').addEventListener('click', async () => {
     const btn = document.getElementById('refreshBtn');
+    /* 빨간 점(새 껍데기 반영)이 떠 있던 상태에서 새로고침하면, 새 화면에서 변경 요약 배너를 펼쳐 보여 준다 */
+    try {
+      if (document.getElementById('shellUpdateDot')) sessionStorage.setItem('x6_show_changes_after_refresh', '1');
+    } catch (e) {}
     btn.disabled = true;
     btn.textContent = '⏳ 불러오는 중...';
     let ok = false;
@@ -5352,6 +5396,10 @@
       if (changed && typeof window !== 'undefined' && typeof window.__x6RefreshNoticeTicker === 'function') {
         try { window.__x6RefreshNoticeTicker(); } catch (e) {}
       }
+      /* 최상단 변경 요약 배너: data/status.json 의 last_changes (확정된 변동만) */
+      if (typeof window !== 'undefined' && typeof window.__x6ShowLastChanges === 'function') {
+        try { window.__x6ShowLastChanges(j.last_changes || null); } catch (e) {}
+      }
     }
   })();
 </script>
@@ -5400,6 +5448,49 @@
   })();
 </script>
 <script>
+  /* 최상단 변경 요약 배너: data/status.json 의 last_changes 를 받아 표시한다.
+     - 아직 닫지 않은 last_changes.id 이면 표시
+     - 빨간 점이 뜬 상태에서 새로고침했으면(sessionStorage 플래그) 닫힘 기록보다 우선해 한 번 보여 준다
+     - 닫으면 x6_dismissed_change_id 에 현재 id 를 저장하고 새로고침 플래그를 지운다 */
+  (function () {
+    var banner = document.getElementById('chgBanner');
+    if (!banner) return;
+    var listEl = document.getElementById('chgList');
+    var timeEl = document.getElementById('chgTime');
+    var closeBtn = document.getElementById('chgClose');
+    var currentId = '';
+    function readStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function writeStore(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function readSession(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    function clearSession(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+    function hide() { banner.hidden = true; }
+    function show(lc) {
+      if (!lc || !lc.items || !lc.items.length) { hide(); return; }
+      var id = String(lc.id || lc.label || '');
+      var flagged = readSession('x6_show_changes_after_refresh') === '1';
+      if (!flagged && id && readStore('x6_dismissed_change_id') === id) { hide(); return; }
+      currentId = id;
+      if (timeEl) timeEl.textContent = lc.label || '';
+      if (listEl) {
+        listEl.innerHTML = '';
+        lc.items.forEach(function (s) {
+          var li = document.createElement('li');
+          li.textContent = String(s);
+          listEl.appendChild(li);
+        });
+      }
+      banner.hidden = false;
+      if (flagged) clearSession('x6_show_changes_after_refresh');
+    }
+    if (closeBtn) closeBtn.addEventListener('click', function () {
+      if (currentId) writeStore('x6_dismissed_change_id', currentId);
+      clearSession('x6_show_changes_after_refresh');
+      hide();
+    });
+    window.__x6ShowLastChanges = show;
+  })();
+</script>
+<script>
   // PWA: 홈 화면 설치 + 오프라인 껍데기. 파일로 열었을 때는 등록하지 않는다.
   (function () {
     // 🔄 새로고침 때 붙인 캐시 회피 파라미터(_r)는 새 화면이 뜨면 주소에서 지운다
@@ -5441,18 +5532,23 @@
               dot.setAttribute('aria-hidden', 'true');
               dot.style.cssText = 'position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px rgba(15,23,42,.9);pointer-events:none;';
               btn.appendChild(dot);
-              btn.setAttribute('title', '새 소식 반영됨 — 눌러서 새로고침');
+              btn.setAttribute('title', '새 소식이 있어요, 눌러서 새로고침');
             } catch (e) {}
           }
           if (document.getElementById('shellUpdateToast')) return;
           var t = document.createElement('button');
           t.id = 'shellUpdateToast';
           t.type = 'button';
-          t.textContent = '새 소식 반영됨 · 새로고침';
+          t.textContent = '새 소식이 있어요, 눌러서 새로고침';
           t.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9990;border:1px solid #3b82f6;border-radius:999px;padding:10px 16px;background:rgba(15,23,42,.95);color:#fff;font-size:13.5px;font-weight:700;line-height:1;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;transition:opacity .2s;font-family:inherit;';
           t.addEventListener('click', function () {
             dismissToast(t);
-            try { location.reload(); } catch (e) {}
+            /* 새로고침 뒤 최상단 변경 요약 배너를 펼쳐 보여 준다 */
+            try { sessionStorage.setItem('x6_show_changes_after_refresh', '1'); } catch (e) {}
+            try {
+              if (typeof window.hardReloadShell === 'function') window.hardReloadShell(document.getElementById('refreshBtn'));
+              else location.reload();
+            } catch (e) {}
           });
           document.body.appendChild(t);
           setTimeout(function () { dismissToast(t); }, 12000);

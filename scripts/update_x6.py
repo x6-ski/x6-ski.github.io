@@ -12,11 +12,18 @@ GitHub Actions(.github/workflows/update-x6.yml)에서 매시간 실행한다.
      (환경변수 X6_NTFY_TOPIC + X6_NOTIFY=1 일 때만)
   4) 대표 웹캠 스트림 URL 6개를 가벼운 GET 으로 확인 → 이상 시 상태 JSON·로그에 기록
 
+2026-12-28 오탐 방어
+  - 정상이던 리조트가 stale/빈 표로 돌아오면 덮어쓰지 않고 일시 오류로 보류
+  - 변동은 확장(신규 오픈·확대)과 축소·중단·빠짐으로 나눠, 같은 실행 안 재조회로 확인
+  - 확장은 재조회까지 같으면 즉시 확정, 축소·중단·빠짐은 pending_diffs 에 기록만 하고
+    다음 실행(30분 이상 뒤)에 같은 변동이 또 확인돼야 확정 (그때만 반영·ntfy)
+
 옵션
   --dry-run     파일을 쓰거나 알림을 보내지 않고 수집 결과만 출력
   --bootstrap   첫 설치 시드(지금 공지 목록 전체를 '이미 본 것'으로 등록) 후 저장
   --verbose     수집 원본 요약 출력
   --no-ntfy     ntfy 발송 비활성
+  --no-recheck  변동 재검증(3초 뒤 재조회) 건너뜀 (테스트·수동 확인용)
 """
 import argparse
 import http.cookiejar
@@ -1393,63 +1400,239 @@ def snapshot_of(resort_data):
     return {"stale": bool(resort_data.get("stale")), "slopes": sl, "lifts": lf}
 
 
-def diff_snapshot(old, new):
-    """운영 변동(슬로프·리프트 오픈/마감/주야간 변경 등)을 사람이 읽는 문장으로."""
-    msgs = []
+# ---------------------------------------------------------------------------
+# 변동 분류·요약 문장 (2026-12-28: 오탐 방어 + 확정된 변동만 반영/알림)
+#   - 확장(신규 오픈·확대) : 같은 실행 안 재조회까지 일치하면 즉시 확정
+#   - 축소·중단·빠짐       : 같은 실행 재조회로 한 번 더 확인하고 pending_diffs 에
+#                           기록만 한 뒤, 다음 실행(30분 이상 뒤)에 같은 변동이 또
+#                           확인(hits >= 2)돼야 확정
+# ---------------------------------------------------------------------------
+SLOPE_RANK = {"": 0, "D": 1, "N": 1, "DN": 2}
+LIFT_RANK = {"closed": 0, "day": 1, "night": 1, "both": 2}
+MIN_CONFIRM_GAP_SEC = 30 * 60
+RECHECK_DELAY_SEC = 3.0
+
+
+def change_kind(kind, old_val, new_val):
+    """'expand'(확장) 또는 'contract'(축소·중단·빠짐)로 분류."""
+    ranks = SLOPE_RANK if kind == "slope" else LIFT_RANK
+    if ranks.get(new_val, 0) > ranks.get(old_val, 0):
+        return "expand"
+    return "contract"
+
+
+def is_contraction(kind, old_val, new_val):
+    return change_kind(kind, old_val, new_val) == "contract"
+
+
+def _clean_dot(s):
+    """사용자에게 보이는 문구에는 가운뎃점을 쓰지 않는다."""
+    return (s or "").replace("·", ",")
+
+
+def item_label(rk, typ, name):
+    short = RESORT_SHORT.get(rk, rk)
+    if typ == "slope":
+        if rk == "wellihilli":
+            return "웰리힐리 %s 슬로프" % WELLI_SLOPE_LABEL.get(name, name)
+        return "%s %s 슬로프" % (short, name)
+    if typ == "lift":
+        return "%s %s 리프트" % (short, name)
+    return "%s 슬로프 현황표" % short
+
+
+def classify_diff(old, new):
+    """old/new 스냅샷을 비교해 리조트별 변동 항목 목록 {rk: [item, ...]}."""
+    out = {}
     for rk in RESORT_ORDER:
         o = old.get(rk) or {}
         n = new.get(rk) or {}
         if not o or not n:
             continue
-        changes = []
+        items = []
         osl, nsl = o.get("slopes") or {}, n.get("slopes") or {}
-        for k in nsl:
-            if k in osl and osl[k] != nsl[k]:
-                def lbl(code):
-                    if code == "DN":
-                        return "주·야간"
-                    if code == "D":
-                        return "주간"
-                    if code == "N":
-                        return "야간"
-                    return "CLOSE"
-                changes.append("슬로프 %s %s→%s" % (k, lbl(osl[k]), lbl(nsl[k])))
-        for k in osl:
-            if k not in nsl and nsl:
-                changes.append("슬로프 %s 빠짐" % k)
-        for k in nsl:
-            if k not in osl:
-                changes.append("슬로프 %s 신규" % k)
+        for k in list(osl.keys()) + [k for k in nsl if k not in osl]:
+            ov = osl.get(k, "")
+            nv = nsl.get(k, "")
+            if k in osl and k in nsl:
+                if ov == nv:
+                    continue
+            elif k not in osl:
+                if SLOPE_RANK.get(nv, 0) == 0:
+                    continue  # 새 키지만 닫힘 상태 → 운영 변동 아님
+                ov = ""
+            else:
+                if SLOPE_RANK.get(ov, 0) == 0:
+                    continue  # 닫혀 있던 키가 표에서 빠짐 → 운영 변동 아님
+                nv = ""
+            items.append({"type": "slope", "name": k, "item_key": "slope:" + k,
+                          "from": ov, "to": nv, "kind": change_kind("slope", ov, nv),
+                          "label": item_label(rk, "slope", k)})
         olf, nlf = o.get("lifts") or {}, n.get("lifts") or {}
-        for k in nlf:
-            if k in olf and olf[k] != nlf[k]:
-                changes.append("리프트 %s %s→%s" % (k, olf[k], nlf[k]))
-        for k in nlf:
-            if k not in olf:
-                changes.append("리프트 %s 신규" % k)
-        for k in olf:
-            if k not in nlf:
-                changes.append("리프트 %s 빠짐" % k)
-        if o.get("stale") != n.get("stale"):
-            changes.append("슬로프 현황표 %s" % ("오늘 날짜로 갱신" if not n.get("stale") else "지난 시즌 안내로 바뀜"))
+        for k in list(olf.keys()) + [k for k in nlf if k not in olf]:
+            ov = olf.get(k, "closed")
+            nv = nlf.get(k, "closed")
+            if k in olf and k in nlf:
+                if ov == nv:
+                    continue
+            elif k not in olf:
+                if LIFT_RANK.get(nv, 0) == 0:
+                    continue
+                ov = "closed"
+            else:
+                if LIFT_RANK.get(ov, 0) == 0:
+                    continue
+                nv = "closed"
+            items.append({"type": "lift", "name": k, "item_key": "lift:" + k,
+                          "from": ov, "to": nv, "kind": change_kind("lift", ov, nv),
+                          "label": item_label(rk, "lift", k)})
+        ost, nst = bool(o.get("stale")), bool(n.get("stale"))
+        if ost != nst:
+            items.append({"type": "stale", "name": "", "item_key": "stale",
+                          "from": ost, "to": nst,
+                          "kind": "expand" if (ost and not nst) else "contract",
+                          "label": item_label(rk, "stale", "")})
+        if items:
+            out[rk] = items
+    return out
+
+
+def diff_snapshot(old, new):
+    """(호환용) classify_diff 결과를 짧은 문자열 목록으로."""
+    msgs = []
+    for rk, items in classify_diff(old, new).items():
+        changes = []
+        for it in items:
+            if it["type"] == "stale":
+                changes.append("슬로프 현황표 %s" % ("오늘 날짜로 갱신" if not it["to"] else "지난 시즌 안내로 바뀜"))
+            else:
+                changes.append("%s %s %s→%s" % (
+                    "슬로프" if it["type"] == "slope" else "리프트",
+                    it["name"], it["from"] or "CLOSE", it["to"] or "CLOSE"))
         if changes:
             msgs.append((rk, changes))
     return msgs
 
 
+def change_sentence(rk, it):
+    """확정된 변동 하나를 쉬운 한국어 한 문장으로 (가운뎃점 없이)."""
+    typ = it.get("type")
+    frm, to = it.get("from"), it.get("to")
+    label = item_label(rk, typ, it.get("name") or "")
+    if typ == "stale":
+        if to:
+            return _clean_dot("%s가 지난 시즌 안내로 바뀌었어요." % label)
+        return _clean_dot("%s가 오늘 날짜로 갱신됐어요." % label)
+    if typ == "slope":
+        if to == "DN":
+            if frm == "":
+                return _clean_dot("%s가 주간과 야간 모두 열렸어요." % label)
+            return _clean_dot("%s가 주간과 야간 모두 운영해요." % label)
+        if to == "D":
+            if frm == "":
+                return _clean_dot("%s가 주간에 열렸어요." % label)
+            return _clean_dot("%s가 야간에는 쉬고 주간만 운영해요." % label)
+        if to == "N":
+            if frm == "":
+                return _clean_dot("%s가 야간에 열렸어요." % label)
+            return _clean_dot("%s가 주간에는 쉬고 야간만 운영해요." % label)
+        return _clean_dot("%s 운영이 종료(휴장)됐어요." % label)
+    # lift: closed / day / night / both
+    if to == "both":
+        if frm == "closed":
+            return _clean_dot("%s가 주간과 야간 모두 운행하기 시작했어요." % label)
+        if frm == "day":
+            return _clean_dot("%s가 야간 운행도 시작해 주간과 야간 모두 운행해요." % label)
+        if frm == "night":
+            return _clean_dot("%s가 주간 운행도 시작해 주간과 야간 모두 운행해요." % label)
+        return _clean_dot("%s가 주간과 야간 모두 운행해요." % label)
+    if to == "day":
+        if frm == "closed":
+            return _clean_dot("%s가 주간 운행을 시작했어요." % label)
+        return _clean_dot("%s가 야간 운행을 쉬고 주간만 운행해요." % label)
+    if to == "night":
+        if frm == "closed":
+            return _clean_dot("%s가 야간 운행을 시작했어요." % label)
+        return _clean_dot("%s가 주간 운행을 쉬고 야간만 운행해요." % label)
+    return _clean_dot("%s 운행이 중단됐어요." % label)
+
+
+def human_change_sentences(rk, items):
+    return [change_sentence(rk, it) for it in items]
+
+
+def _short_title_change(rk, it):
+    typ = it.get("type")
+    if typ == "stale":
+        return "%s 슬로프 현황표 갱신" % RESORT_SHORT.get(rk, rk)
+    label = item_label(rk, typ, it.get("name") or "")
+    if it.get("kind") == "contract":
+        return label + (" 휴장" if typ == "slope" else " 중단")
+    return label + " 열림"
+
+
 def build_ntfy_payload(diffs):
+    """확정된 변동만 알림으로 (제목·본문 모두 가운뎃점 금지)."""
     titles = []
     lines = []
-    for rk, changes in diffs:
-        titles.append("%s %s" % (RESORT_SHORT[rk], changes[0].replace("슬로프 ", "").replace("리프트 ", "")))
-        lines.append("%s: %s" % (RESORT_SHORT[rk], " / ".join(changes[:4])))
-    title = "[X6+] " + " · ".join(titles)
+    for rk, items in diffs:
+        if not items:
+            continue
+        if isinstance(items[0], str):
+            titles.append("%s %s" % (RESORT_SHORT.get(rk, rk), items[0]))
+            lines.append("%s: %s" % (RESORT_SHORT.get(rk, rk), " / ".join(items[:4])))
+            continue
+        titles.append(_short_title_change(rk, items[0]))
+        for it in items[:4]:
+            lines.append(change_sentence(rk, it))
+    title = _clean_dot("[X6+] " + ", ".join(titles))
     if len(title) > 110:
         title = title[:108].rstrip() + "…"
-    msg = "\n".join(lines)
+    msg = _clean_dot("\n".join(lines))
     if len(msg) > 350:
         msg = msg[:348].rstrip() + "…"
     return {"title": title, "message": msg + "\n자세히: " + NTFY_CLICK}
+
+
+def parse_iso(s):
+    try:
+        dt = datetime.fromisoformat(str(s))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=KST)
+        return dt.astimezone(KST)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _data_for_status(d, snap):
+    """status.json 에 실을 리조트 데이터. 보류 중인 항목은 스냅샷의 기존 값(old)을 쓴다."""
+    if snap is None:
+        return d
+    out = dict(d)
+    out["stale"] = bool(snap.get("stale"))
+    codes = snap.get("slopes") or {}
+    src = d.get("slopes") or {}
+    sl = {}
+    for k in list(src.keys()) + [k for k in codes if k not in src]:
+        if k in codes:
+            c = codes[k]
+            sl[k] = {"day": "D" in c, "night": "N" in c}
+    out["slopes"] = sl
+    lifts = snap.get("lifts") or {}
+    base_lifts = d.get("lifts")
+    if base_lifts is None and not lifts:
+        out["lifts"] = None
+    else:
+        lf = {}
+        base_keys = list((base_lifts or {}).keys())
+        for k in base_keys + [k for k in lifts if k not in base_keys]:
+            if k in lifts:
+                lf[k] = lifts[k]
+        for k, v in lifts.items():
+            if k not in lf:
+                lf[k] = v
+        out["lifts"] = lf
+    return out
 
 
 def send_ntfy(topic, payload):
@@ -1472,15 +1655,20 @@ def send_ntfy(topic, payload):
 # ---------------------------------------------------------------------------
 # 메인
 # ---------------------------------------------------------------------------
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--bootstrap", action="store_true")
-    ap.add_argument("--verbose", action="store_true")
-    ap.add_argument("--no-ntfy", action="store_true")
-    args = ap.parse_args()
+def run_update(args, now_dt=None, fetchers=None, check_cams_fn=None,
+               status_path=None, state_path=None, data_dir=None, sleep_fn=None):
+    status_path = status_path or STATUS_PATH
+    state_path = state_path or STATE_PATH
+    data_dir = data_dir or DATA_DIR
+    sleep_fn = sleep_fn or time.sleep
+    if now_dt is None:
+        now_dt = kst_now()
+    dry_run = bool(getattr(args, "dry_run", False))
+    verbose = bool(getattr(args, "verbose", False))
+    no_ntfy = bool(getattr(args, "no_ntfy", False))
+    no_recheck = bool(getattr(args, "no_recheck", False))
+    bootstrap = bool(getattr(args, "bootstrap", False))
 
-    now_dt = kst_now()
     today = now_dt.strftime("%Y-%m-%d")
     ctx = {"today": today, "now": now_dt, "scheduled_notes": read_scheduled_notes(),
            "hrefs": {
@@ -1492,19 +1680,24 @@ def main():
                "jisan": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
            }}
 
-    fetchers = {
-        "yongpyong": fetch_yongpyong, "alpensia": fetch_alpensia, "high1": fetch_high1,
-        "wellihilli": fetch_wellihilli, "elysian": fetch_elysian, "jisan": fetch_jisan,
-    }
+    if fetchers is None:
+        fetchers = {
+            "yongpyong": fetch_yongpyong, "alpensia": fetch_alpensia, "high1": fetch_high1,
+            "wellihilli": fetch_wellihilli, "elysian": fetch_elysian, "jisan": fetch_jisan,
+        }
+    if check_cams_fn is None:
+        check_cams_fn = check_cams
+
+    prev_status_doc = {}
+    if status_path.exists():
+        try:
+            prev_status_doc = json.loads(status_path.read_text(encoding="utf-8")) or {}
+        except Exception:  # noqa: BLE001
+            prev_status_doc = {}
+    prev_status = prev_status_doc.get("resorts") or {}
 
     results = {}
     errors = {}
-    prev_status = {}
-    if STATUS_PATH.exists():
-        try:
-            prev_status = (json.loads(STATUS_PATH.read_text(encoding="utf-8")).get("resorts") or {})
-        except Exception:  # noqa: BLE001
-            prev_status = {}
     for rk in RESORT_ORDER:
         last_err = None
         for attempt in range(3):
@@ -1517,7 +1710,7 @@ def main():
                 log("[%s] ok %.1fs | date=%s stale=%s | 슬로프 %d | 리프트 %s | 공지 %d" % (
                     rk, time.time() - t0, d.get("date"), d.get("stale"), len(d.get("slopes") or {}),
                     ("%d" % len(d["lifts"])) if d.get("lifts") else "None", len(d.get("notices") or [])))
-                if args.verbose:
+                if verbose:
                     for k, v in (d.get("slopes") or {}).items():
                         log("     slope %s: %s" % (k, "DN" if v["day"] and v["night"] else ("D" if v["day"] else ("N" if v["night"] else "0"))))
                     log("     lifts:", json.dumps(d.get("lifts"), ensure_ascii=False))
@@ -1529,29 +1722,42 @@ def main():
                 results.pop(rk, None)
                 if attempt < 2:
                     log("[%s] 재시도 %d/2: %s: %s" % (rk, attempt + 1, type(e).__name__, str(e)[:120]))
-                    time.sleep(2.5)
+                    sleep_fn(2.5)
         if last_err is not None:
             errors[rk] = "%s: %s" % (type(last_err).__name__, str(last_err)[:200])
             log("[%s] ERROR %s" % (rk, errors[rk]))
 
-    cams = check_cams()
+    cams = check_cams_fn()
     log("cams:", json.dumps({k: v["ok"] for k, v in cams.items()}, ensure_ascii=False))
 
     # 과거 상태
     state = None
-    if STATE_PATH.exists():
+    if state_path.exists():
         try:
-            state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
+            state = json.loads(state_path.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             state = None
-    if state is None and not args.bootstrap:
-        args.bootstrap = True
+    if state is None and not bootstrap:
+        bootstrap = True
         log("data/state.json 없음 → 첫 실행(bootstrap)으로 시드합니다")
 
     old_snap = (state or {}).get("snapshot") or {}
+    old_pending = {rk: v for rk, v in ((state or {}).get("pending_diffs") or {}).items() if v}
     seen = {rk: set((state or {}).get("seen_notices", {}).get(rk) or []) for rk in RESORT_ORDER}
     auto_notices = {rk: list((state or {}).get("auto_notices", {}).get(rk) or []) for rk in RESORT_ORDER}
     old_cams = (state or {}).get("cams") or {}
+
+    # 1) stale·빈 표 방어: 정상이던 리조트가 stale 또는 빈 표로 돌아오면 일시 오류로 보류한다
+    if not bootstrap and old_snap:
+        for rk in list(results.keys()):
+            old = old_snap.get(rk) or {}
+            d = results[rk]
+            if old and not old.get("stale") and (old.get("slopes") or {}):
+                if d.get("stale") or not (d.get("slopes") or {}):
+                    errors[rk] = "stale 전환 보류: 기존 정상 상태 유지"
+                    results.pop(rk, None)
+                    log("[%s] %s (date=%s, stale=%s, 슬로프 %d개)" % (
+                        rk, errors[rk], d.get("date"), d.get("stale"), len(d.get("slopes") or {})))
 
     new_snap = {}
     new_notices = {}
@@ -1563,7 +1769,7 @@ def main():
         added = []
         for n in (d.get("notices") or []):
             nid = str(n.get("id"))
-            if args.bootstrap:
+            if bootstrap:
                 seen[rk].add(nid)
                 continue
             if nid in seen[rk]:
@@ -1579,126 +1785,293 @@ def main():
         auto_notices[rk] = auto_notices[rk][:8]
         new_notices[rk] = added
 
-    # 변동 판정
-    if args.bootstrap:
-        changed = True
-        diffs = []
+    # 2) 변동 판정 + 2단계 재검증
+    confirmed_diffs = []   # [(rk, [item, ...])]  확정된 변동만
+    pending_out = {}       # {rk: {item_key: pending record}}
+    unconfirmed = {}       # {rk: [item, ...]}  스냅샷에서 기존 값(old)을 유지할 항목
+    if bootstrap:
         notices_added = {rk: [] for rk in RESORT_ORDER}
+        effective_snap = dict(new_snap)
+        raw = {}
+        visible_changed = True
     else:
-        diffs = diff_snapshot(old_snap, new_snap)
+        # 실패·보류한 스키장은 직전 스냅샷/공지 상태를 유지한다
+        for rk in errors:
+            if rk in old_snap:
+                new_snap[rk] = old_snap[rk]
+        raw = classify_diff(old_snap, new_snap)
+        fetch_ok = set(results.keys())
+        verified = {}
+        recheck_failed = set()
+        for rk, items in raw.items():
+            if rk not in fetch_ok:
+                continue
+            snap2 = None
+            if no_recheck:
+                snap2 = new_snap.get(rk)
+            else:
+                sleep_fn(RECHECK_DELAY_SEC)
+                try:
+                    res2 = fetchers[rk](Http(), ctx)
+                    validate_result(rk, res2)
+                    o = old_snap.get(rk) or {}
+                    if o and not o.get("stale") and (o.get("slopes") or {}):
+                        if res2.get("stale") or not (res2.get("slopes") or {}):
+                            raise ValueError("재조회에서 stale/빈 표")
+                    snap2 = snapshot_of(res2)
+                except Exception as e:  # noqa: BLE001
+                    log("[%s] 재조회 실패 — 변동 보류: %s: %s" % (rk, type(e).__name__, str(e)[:120]))
+                    snap2 = None
+            if snap2 is None:
+                recheck_failed.add(rk)
+                if old_pending.get(rk):
+                    pending_out[rk] = dict(old_pending[rk])
+                continue
+            items2 = classify_diff({rk: old_snap.get(rk) or {}}, {rk: snap2}).get(rk, [])
+            ok_items = []
+            for it in items:
+                matched = False
+                for it2 in items2:
+                    if (it2["item_key"] == it["item_key"] and it2["kind"] == it["kind"]
+                            and it2["to"] == it["to"] and it2["from"] == it["from"]):
+                        matched = True
+                        break
+                if matched:
+                    ok_items.append(it)
+                else:
+                    log("[%s] 재조회에서 확인되지 않아 보류: %s (%s→%s)" % (
+                        rk, it.get("label") or it["item_key"], it["from"], it["to"]))
+            verified[rk] = ok_items
+
+        # 확장은 즉시 확정 / 축소·중단·빠짐은 pending 2회 연속(30분 이상 간격) 확인 후 확정
+        confirmed_map = {}
+        now_iso = iso(now_dt)
+        for rk in RESORT_ORDER:
+            ok_items = verified.get(rk) or []
+            old_rk_pending = old_pending.get(rk) or {}
+            new_rk_pending = {}
+            for it in ok_items:
+                if it["kind"] == "expand":
+                    confirmed_map.setdefault(rk, []).append(it)
+                    continue
+                key = it["item_key"]
+                prev = old_rk_pending.get(key)
+                if (prev and prev.get("kind") == "contract" and prev.get("to") == it["to"]
+                        and prev.get("from") == it["from"]):
+                    first_dt = parse_iso(prev.get("first_seen"))
+                    hits = int(prev.get("hits") or 1) + 1
+                    gap = (now_dt - first_dt).total_seconds() if first_dt else 0
+                    if hits >= 2 and gap >= MIN_CONFIRM_GAP_SEC:
+                        confirmed_map.setdefault(rk, []).append(it)
+                        continue
+                    rec = dict(prev)
+                    rec.update({"kind": "contract", "from": it["from"], "to": it["to"],
+                                "label": it.get("label") or item_label(rk, it["type"], it["name"]),
+                                "last_seen": now_iso, "hits": hits,
+                                "first_seen": prev.get("first_seen") or now_iso})
+                    new_rk_pending[key] = rec
+                else:
+                    new_rk_pending[key] = {
+                        "kind": "contract", "from": it["from"], "to": it["to"],
+                        "label": it.get("label") or item_label(rk, it["type"], it["name"]),
+                        "first_seen": now_iso, "last_seen": now_iso, "hits": 1,
+                    }
+            if rk in fetch_ok and rk not in recheck_failed:
+                if new_rk_pending:
+                    pending_out[rk] = new_rk_pending
+                # new_rk_pending 이 비면 old pending 삭제 (정상 값으로 돌아옴 → 조용히 삭제)
+            elif old_rk_pending and rk not in pending_out:
+                pending_out[rk] = dict(old_rk_pending)
+
+        confirmed_diffs = [(rk, confirmed_map[rk]) for rk in RESORT_ORDER if confirmed_map.get(rk)]
+
+        # 확정되지 않은 변동은 스냅샷에서 기존 값(old)을 유지한다
+        for rk, items in raw.items():
+            c_keys = set((it["item_key"], it["to"]) for it in confirmed_map.get(rk, []))
+            rest = [it for it in items if (it["item_key"], it["to"]) not in c_keys]
+            if rest:
+                unconfirmed[rk] = rest
+        effective_snap = {}
+        for rk in RESORT_ORDER:
+            nw = new_snap.get(rk)
+            if nw is None:
+                continue
+            old = old_snap.get(rk)
+            if not old or rk not in unconfirmed:
+                effective_snap[rk] = nw
+                continue
+            snap = {"stale": bool(nw.get("stale")),
+                    "slopes": dict(nw.get("slopes") or {}),
+                    "lifts": dict(nw.get("lifts") or {})}
+            for it in unconfirmed[rk]:
+                if it["type"] == "slope":
+                    if it["name"] in (old.get("slopes") or {}):
+                        snap["slopes"][it["name"]] = old["slopes"][it["name"]]
+                    else:
+                        snap["slopes"].pop(it["name"], None)
+                elif it["type"] == "lift":
+                    if it["name"] in (old.get("lifts") or {}):
+                        snap["lifts"][it["name"]] = old["lifts"][it["name"]]
+                    else:
+                        snap["lifts"].pop(it["name"], None)
+                elif it["type"] == "stale":
+                    snap["stale"] = bool(old.get("stale"))
+            effective_snap[rk] = snap
+
         notices_added = {rk: v for rk, v in new_notices.items() if v}
         cam_changed = any((old_cams.get(rk) or {}).get("ok") != cams[rk]["ok"] for rk in RESORT_ORDER)
-        for rk in RESORT_ORDER:
-            if rk in errors and (old_snap.get(rk) is not None):
-                pass
-        changed = bool(diffs or notices_added or cam_changed)
+        visible_changed = bool(confirmed_diffs or notices_added or cam_changed)
 
-    # 실패한 스키장은 직전 스냅샷/공지 상태를 유지한다
-    for rk in errors:
-        if rk in old_snap:
-            new_snap[rk] = old_snap[rk]
     merged_snap = dict(old_snap)
-    merged_snap.update(new_snap)
+    merged_snap.update(effective_snap)
 
-    log("--- 변경:", "있음" if changed else "없음",
-        "| 운영 변동 %d곳" % len(diffs),
+    pending_changed = (pending_out != old_pending)
+    errors_changed = (errors != ((state or {}).get("errors") or {}))
+
+    log("--- 변경:", "있음" if visible_changed else "없음",
+        "| 확정 변동 %d곳" % len(confirmed_diffs),
+        "| 보류 %d건" % sum(len(v) for v in pending_out.values()),
         "| 새 공지 %d곳" % sum(1 for v in notices_added.values() if v))
-    for rk, changes in diffs:
-        log("   * %s: %s" % (rk, "; ".join(changes)))
+    for rk, items in confirmed_diffs:
+        for it in items:
+            log("   * [확정] %s %s→%s — %s" % (
+                it.get("label") or rk, it["from"], it["to"], change_sentence(rk, it)))
+    for rk, pd in pending_out.items():
+        for key, rec in pd.items():
+            log("   ~ [보류 %d회] %s %s→%s" % (rec.get("hits", 1), rec.get("label") or key,
+                                              rec.get("from"), rec.get("to")))
     for rk, items in notices_added.items():
         for it in items:
             log("   + 공지 [%s] %s (%s)" % (rk, it["title"], it.get("date")))
 
-    if args.dry_run:
+    if dry_run:
         log("\n[status.json 미리보기 (resort별 bar/routine)]")
         for rk in RESORT_ORDER:
             d = results.get(rk)
             if not d:
                 continue
-            bar, routine = build_texts(rk, d, now_dt, ctx)
+            eff = _data_for_status(d, effective_snap.get(rk)) if rk in effective_snap else d
+            bar, routine = build_texts(rk, eff, now_dt, ctx)
             log("● %s | %s" % (rk, bar))
             log("   routine: %s" % routine["title"])
             log("            %s" % routine["body"])
         log("\n[dry-run] 파일을 쓰지 않고 종료")
         return 0
 
-    if not changed and not args.bootstrap:
+    if not (visible_changed or pending_changed or errors_changed) and not bootstrap:
         # 바뀐 것이 없으면 status.json·state.json 을 그대로 둔다 (커밋 없음)
         log("변동 없음 — data/ 를 갱신하지 않습니다")
         return 0
 
-    # ---- status.json 작성 ----
-    updated_dt = now_dt if (args.bootstrap or not state) else now_dt
-    status = {
-        "v": 1,
-        "updated_at": iso(updated_dt),
-        "checked_at": iso(now_dt),
-        "label": md_hm(updated_dt),
-        "date_label": md(updated_dt),
-        "resorts": {},
-        "cams": cams,
-    }
-    for rk in RESORT_ORDER:
-        d = results.get(rk)
-        if d is None:
-            # 수집 실패한 스키장: 직전에 보여 주던 status.json 항목을 그대로 유지한다
-            if rk in prev_status:
-                status["resorts"][rk] = prev_status[rk]
-            continue
-        bar, routine = build_texts(rk, d, updated_dt, ctx)
-        notices_out = []
-        # 자동 수집한 공지 중 아직 페이지에 없는 것만 (페이지 JSON에 함께 실어 화면이 직접 거른다)
-        for it in auto_notices.get(rk) or []:
-            dd = it.get("date") or ""
-            dm = re.match(r"(\d{4})-(\d{2})-(\d{2})", dd)
-            label = ("%d/%d 공지" % (int(dm.group(2)), int(dm.group(3)))) if dm else "공지"
-            notices_out.append({
-                "id": it["id"], "title": it["title"], "date": dd, "url": it["url"],
-                "label": label, "ts": (dd + "T00:00:00+09:00") if dd else iso(updated_dt),
-                "side": bool(it.get("side")),
-            })
-        status["resorts"][rk] = {
-            "date": d.get("date"),
-            "stale": bool(d.get("stale")),
-            "slopes": d.get("slopes") or {},
-            "lifts": d.get("lifts"),
-            "bar_html": bar,
-            "routine": routine,
-            "notices": notices_out,
+    # ---- status.json 작성 (확정 변동·새 공지·캠 변화가 있을 때만) ----
+    prev_dt = parse_iso(prev_status_doc.get("updated_at")) if prev_status_doc.get("updated_at") else None
+    ops_confirmed = bool(confirmed_diffs)
+    if bootstrap or not state or ops_confirmed or prev_dt is None:
+        updated_dt = now_dt
+    else:
+        updated_dt = prev_dt
+
+    status = None
+    if visible_changed or bootstrap:
+        last_changes = None
+        if ops_confirmed:
+            sents = []
+            for rk, items in confirmed_diffs:
+                sents.extend(human_change_sentences(rk, items))
+            sents = [s for s in sents if s]
+            if sents:
+                last_changes = {"id": iso(updated_dt), "label": md_hm(updated_dt), "items": sents}
+        if last_changes is None:
+            last_changes = prev_status_doc.get("last_changes")
+        status = {
+            "v": 1,
+            "updated_at": iso(updated_dt),
+            "checked_at": iso(now_dt),
+            "label": md_hm(updated_dt),
+            "date_label": md(updated_dt),
+            "resorts": {},
+            "cams": cams,
         }
+        if last_changes:
+            status["last_changes"] = last_changes
+        for rk in RESORT_ORDER:
+            d = results.get(rk)
+            if d is None:
+                # 수집 실패·보류한 스키장: 직전에 보여 주던 status.json 항목을 그대로 유지한다
+                if rk in prev_status:
+                    status["resorts"][rk] = prev_status[rk]
+                continue
+            eff = _data_for_status(d, effective_snap.get(rk)) if rk in effective_snap else d
+            bar, routine = build_texts(rk, eff, updated_dt, ctx)
+            notices_out = []
+            for it in auto_notices.get(rk) or []:
+                dd = it.get("date") or ""
+                dm = re.match(r"(\d{4})-(\d{2})-(\d{2})", dd)
+                label = ("%d/%d 공지" % (int(dm.group(2)), int(dm.group(3)))) if dm else "공지"
+                notices_out.append({
+                    "id": it["id"], "title": it["title"], "date": dd, "url": it["url"],
+                    "label": label, "ts": (dd + "T00:00:00+09:00") if dd else iso(updated_dt),
+                    "side": bool(it.get("side")),
+                })
+            status["resorts"][rk] = {
+                "date": eff.get("date"),
+                "stale": bool(eff.get("stale")),
+                "slopes": eff.get("slopes") or {},
+                "lifts": eff.get("lifts"),
+                "bar_html": bar,
+                "routine": routine,
+                "notices": notices_out,
+            }
 
     state_out = {
         "v": 1,
-        "updated_at": iso(updated_dt),
+        "updated_at": iso(now_dt),
         "checked_at": iso(now_dt),
         "snapshot": merged_snap,
+        "pending_diffs": pending_out,
         "seen_notices": {rk: sorted(seen[rk]) for rk in RESORT_ORDER},
         "auto_notices": auto_notices,
         "cams": cams,
         "errors": errors,
     }
 
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    STATUS_PATH.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
-    STATE_PATH.write_text(json.dumps(state_out, ensure_ascii=False, indent=1), encoding="utf-8")
-    log("작성: %s, %s" % (STATUS_PATH, STATE_PATH))
+    data_dir.mkdir(parents=True, exist_ok=True)
+    if status is not None:
+        status_path.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+        log("작성: %s" % status_path)
+    else:
+        log("status.json 유지 (확정 변동 없음) — state.json 만 조용히 갱신")
+    state_path.write_text(json.dumps(state_out, ensure_ascii=False, indent=1), encoding="utf-8")
+    log("작성: %s" % state_path)
 
-    # ---- ntfy (운영 변동만·선택) ----
-    if diffs and not args.no_ntfy and os.environ.get("X6_NOTIFY", "0") == "1":
+    # ---- ntfy (확정된 운영 변동만·선택) ----
+    if confirmed_diffs and not no_ntfy and os.environ.get("X6_NOTIFY", "0") == "1":
         topic = os.environ.get("X6_NTFY_TOPIC", "").strip()
         if not topic:
             log("ntfy 건너뜀: X6_NTFY_TOPIC 비어 있음")
         else:
-            payload = build_ntfy_payload(diffs)
+            payload = build_ntfy_payload(confirmed_diffs)
             try:
                 code, body = send_ntfy(topic, payload)
                 log("ntfy 발송: HTTP %s %s" % (code, body[:120]))
             except Exception as e:  # noqa: BLE001
                 log("ntfy 발송 실패:", e)
     else:
-        log("ntfy: 보내지 않음 (운영 변동 없음 또는 비활성)")
+        log("ntfy: 보내지 않음 (확정된 운영 변동 없음 또는 비활성)")
 
     return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--bootstrap", action="store_true")
+    ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--no-ntfy", action="store_true")
+    ap.add_argument("--no-recheck", action="store_true",
+                    help="변동 재검증(3초 뒤 재조회)을 건너뛴다 (테스트·수동 확인용)")
+    args = ap.parse_args()
+    return run_update(args)
 
 
 if __name__ == "__main__":
