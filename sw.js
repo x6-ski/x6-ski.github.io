@@ -170,19 +170,24 @@ async function handleShellRequest(event, req) {
   let cached = null;
   try { cached = await cache.match(SHELL_KEY); } catch (_) {}
   const hadCache = !!cached;
+  /* 브라우저에 돌려주는 cached 응답은 곧 본문이 소비된다. 소비된 응답은 clone() 이 실패하므로,
+     백그라운드 최신본 비교·사유 추출이 늦게 실행돼도 읽을 수 있게 반환 전에 비교용 사본을 떠 둔다.
+     (이 사본이 없으면 같은 HTML 인데도 매번 바뀐 것으로 오인해 빨간 점·토스트가 다시 뜬다) */
+  let cachedCopy = null;
+  try { cachedCopy = cached ? cached.clone() : null; } catch (_) { cachedCopy = null; }
 
   // ② 서버 최신본(no-store)을 받아 기존 캐시와 비교한다. 실패해도 화면에는 영향 없음.
   const freshP = fetch(new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }))
     .then(async (res) => {
       if (!res || !res.ok || res.type !== 'basic') return res || null;
       let changed = false;
-      try { changed = await shellChanged(cached, res); } catch (_) { changed = true; }
+      try { changed = await shellChanged(cachedCopy || cached, res); } catch (_) { changed = true; }
       // ③ 내용이 다르거나 처음 저장할 때만 캐시 갱신 → 다르면 열린 창들에 사유와 함께 알림
       if (changed) {
         let payload = null;
         if (hadCache) {
           try {
-            const a = cached ? await cached.clone().text() : '';
+            const a = cachedCopy ? await cachedCopy.clone().text() : '';
             const b = await res.clone().text();
             payload = buildShellUpdatePayload(a, b);
           } catch (_) {
