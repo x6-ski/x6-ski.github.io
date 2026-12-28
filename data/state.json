@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-28T15:01:39+09:00",
- "checked_at": "2026-12-28T15:01:39+09:00",
+ "updated_at": "2026-12-28T16:27:49+09:00",
+ "checked_at": "2026-12-28T16:27:49+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -254,7 +254,9 @@
    "565",
    "566",
    "567",
-   "569"
+   "569",
+   "570",
+   "571"
   ]
  },
  "auto_notices": {
@@ -345,6 +347,20 @@
    }
   ],
   "jisan": [
+   {
+    "id": "570",
+    "title": "스키장 운영 및 할인 안내",
+    "date": "2026-12-28",
+    "url": "https://www.jisanresort.co.kr/w/event/board_view.asp?board_sw=notice&seq=570",
+    "side": true
+   },
+   {
+    "id": "571",
+    "title": "새해맞이 불꽃놀이 연말행사 안내",
+    "date": "2026-12-28",
+    "url": "https://www.jisanresort.co.kr/w/event/board_view.asp?board_sw=notice&seq=571",
+    "side": true
+   },
    {
     "id": "569",
     "title": "26/27시즌 셔틀차량 운영 안내",
