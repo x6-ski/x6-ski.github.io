@@ -2,7 +2,7 @@ name: X6+ 공식 현황 자동 갱신
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '7 * * * *'
   workflow_dispatch: {}
 
 permissions:
