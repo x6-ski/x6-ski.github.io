@@ -4694,10 +4694,6 @@
 
   document.getElementById('refreshBtn').addEventListener('click', async () => {
     const btn = document.getElementById('refreshBtn');
-    /* 빨간 점(새 껍데기 반영)이 떠 있던 상태에서 새로고침하면, 새 화면에서 변경 요약 배너를 펼쳐 보여 준다 */
-    try {
-      if (document.getElementById('shellUpdateDot')) sessionStorage.setItem('x6_show_changes_after_refresh', '1');
-    } catch (e) {}
     btn.disabled = true;
     btn.textContent = '⏳ 불러오는 중...';
     let ok = false;
@@ -5481,8 +5477,8 @@
 <script>
   /* 최상단 변경 요약 배너: data/status.json 의 last_changes 를 받아 표시한다.
      - 아직 닫지 않은 last_changes.id 이면 표시
-     - 빨간 점이 뜬 상태에서 새로고침했으면(sessionStorage 플래그) 닫힘 기록보다 우선해 한 번 보여 준다
-     - 닫으면 x6_dismissed_change_id 에 현재 id 를 저장하고 새로고침 플래그를 지운다 */
+     - 닫으면 x6_dismissed_change_id 에 현재 id 를 저장하고, 같은 id 는 새로고침해도 다시 펼치지 않는다
+     - 진짜 새 last_changes.id 일 때만 다시 보여 준다 */
   (function () {
     var banner = document.getElementById('chgBanner');
     if (!banner) return;
@@ -5492,14 +5488,11 @@
     var currentId = '';
     function readStore(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function writeStore(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-    function readSession(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
-    function clearSession(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
     function hide() { banner.hidden = true; }
     function show(lc) {
       if (!lc || !lc.items || !lc.items.length) { hide(); return; }
       var id = String(lc.id || lc.label || '');
-      var flagged = readSession('x6_show_changes_after_refresh') === '1';
-      if (!flagged && id && readStore('x6_dismissed_change_id') === id) { hide(); return; }
+      if (id && readStore('x6_dismissed_change_id') === id) { hide(); return; }
       currentId = id;
       if (timeEl) timeEl.textContent = lc.label || '';
       if (listEl) {
@@ -5511,11 +5504,9 @@
         });
       }
       banner.hidden = false;
-      if (flagged) clearSession('x6_show_changes_after_refresh');
     }
     if (closeBtn) closeBtn.addEventListener('click', function () {
       if (currentId) writeStore('x6_dismissed_change_id', currentId);
-      clearSession('x6_show_changes_after_refresh');
       hide();
     });
     window.__x6ShowLastChanges = show;
@@ -5574,8 +5565,6 @@
           t.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9990;border:1px solid #3b82f6;border-radius:999px;padding:10px 16px;background:rgba(15,23,42,.95);color:#fff;font-size:13.5px;font-weight:700;line-height:1;box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;transition:opacity .2s;font-family:inherit;';
           t.addEventListener('click', function () {
             dismissToast(t);
-            /* 새로고침 뒤 최상단 변경 요약 배너를 펼쳐 보여 준다 */
-            try { sessionStorage.setItem('x6_show_changes_after_refresh', '1'); } catch (e) {}
             try {
               if (typeof window.hardReloadShell === 'function') window.hardReloadShell(document.getElementById('refreshBtn'));
               else location.reload();

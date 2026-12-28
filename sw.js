@@ -8,7 +8,8 @@
  *      ① 캐시(./index.html)에 저장된 응답이 있으면 네트워크를 기다리지 않고 즉시 그 응답을 돌려준다(0ms 첫 화면).
  *      ② 동시에 event.waitUntil 로 백그라운드 fetch(new Request(req.url, { cache:'no-store', credentials:'same-origin' }))를 돌려
  *         서버 최신본을 받아 둔다. (브라우저 HTTP 캐시·SW 캐시를 모두 건너뛴다)
- *      ③ 최신본의 etag / last-modified(둘 다 없으면 본문)가 기존 캐시와 다르면 ./index.html을 갱신하고,
+ *      ③ 최신본의 HTML 본문이 기존 캐시와 다르면 ./index.html을 갱신하고,
+ *         (GitHub Pages 는 데이터 파일만 바뀐 재배포에도 index.html 의 etag·last-modified 를 새로 찍으므로 헤더는 비교하지 않는다)
  *         열려 있는 창들에 client.postMessage({ type: 'X6_SHELL_UPDATED' }) 로 알린다.
  *         → 화면은 🔄 버튼 점 배지·토스트로만 알려 방해하지 않고, 다음 열기부터 캐시된 새 화면이 즉시 뜬다.
  *      ④ 캐시가 전혀 없는 최초 방문일 때만 네트워크 응답을 기다려 반환한다.
@@ -71,16 +72,11 @@ function isStreamOrLive(url) {
   return /\.(m3u8|ts|mp4|m4s|aac)(\?|#|$)/i.test(url.pathname);
 }
 
-/* 기존 캐시 응답과 새 응답이 실제로 다른지 — etag → last-modified → 본문 순으로 비교 */
+/* 기존 캐시 응답과 새 응답의 HTML 본문이 실제로 다른지 — 본문 텍스트만 비교한다.
+   etag / last-modified 는 GitHub Pages 가 재배포마다 새로 찍어 본문이 그대로여도 바뀐 것처럼 보이므로 쓰지 않는다. */
 async function shellChanged(cached, fresh) {
   if (!cached) return true;
   try {
-    const ce = cached.headers.get('etag');
-    const fe = fresh.headers.get('etag');
-    if (ce && fe) return ce !== fe;
-    const cm = cached.headers.get('last-modified');
-    const fm = fresh.headers.get('last-modified');
-    if (cm && fm) return cm !== fm;
     const a = await cached.clone().text();
     const b = await fresh.clone().text();
     return a !== b;
