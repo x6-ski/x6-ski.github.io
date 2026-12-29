@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-29T10:49:24+09:00",
- "checked_at": "2026-12-29T10:49:24+09:00",
+ "updated_at": "2026-12-29T13:04:05+09:00",
+ "checked_at": "2026-12-29T13:04:05+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -124,7 +124,7 @@
     "뉴알파": "closed",
     "챌린지": "both",
     "에코": "closed",
-    "관광곤돌라": "closed"
+    "관광곤돌라": "both"
    }
   },
   "elysian": {
@@ -168,23 +168,11 @@
     "뉴오렌지": "both",
     "블루": "closed",
     "실버": "closed",
-    "썬키드": "both"
+    "썬키드": "day"
    }
   }
  },
- "pending_diffs": {
-  "jisan": {
-   "lift:썬키드": {
-    "kind": "contract",
-    "from": "both",
-    "to": "day",
-    "label": "지산 썬키드 리프트",
-    "first_seen": "2026-12-29T10:49:24+09:00",
-    "last_seen": "2026-12-29T10:49:24+09:00",
-    "hits": 1
-   }
-  }
- },
+ "pending_diffs": {},
  "seen_notices": {
   "yongpyong": [
    "1035",
