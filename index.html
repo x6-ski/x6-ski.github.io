@@ -803,6 +803,21 @@
     font-weight: 600;
     color: var(--muted);
   }
+  /* 슬로프 목록 정렬 안내 — '경사도순 배치' 작은 태그 */
+  .slope-sort-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    font-style: normal;
+    line-height: 1.5;
+    white-space: nowrap;
+    vertical-align: 1px;
+  }
 
   /* 주말 추천은 별도 탭으로 — 대시보드에는 한 줄 서머리만 남긴다 */
   .rec-view { display: none; }
@@ -3572,7 +3587,33 @@
     lm.setAttribute('aria-hidden', 'false');
   }
 
+  /* 경사도순 배치 — 같은 난이도 안에서 평균 경사(avg) 오름차순,
+     평균 경사가 없으면(웰리힐리) 최대 경사(max) 오름차순, 둘 다 없으면 맨 뒤(C2),
+     동률이면 최대 경사 오름차순, 그래도 같으면 기존 순서 유지.
+     RESORT_SLOPES 의 g.items 자체를 정렬하므로 renderSlopes() 칩과 openSlopeModal() 상세가 항상 같은 인덱스를 본다. */
+  function slopeGradNum(str) {
+    const v = parseFloat(str);
+    return Number.isFinite(v) ? v : Infinity;
+  }
+  function sortResortSlopes() {
+    Object.keys(RESORT_SLOPES).forEach(rk => {
+      RESORT_SLOPES[rk].forEach(g => {
+        g.items = (g.items || [])
+          .map((s, i) => ({ s, i }))
+          .sort((a, b) => {
+            const av = slopeGradNum(a.s.avg), bv = slopeGradNum(b.s.avg);
+            if (av !== bv) return av - bv;
+            const am = slopeGradNum(a.s.max), bm = slopeGradNum(b.s.max);
+            if (am !== bm) return am - bm;
+            return a.i - b.i;
+          })
+          .map(x => x.s);
+      });
+    });
+  }
+
   function renderSlopes() {
+    sortResortSlopes();
     Object.keys(RESORT_SLOPES).forEach(rk => {
       const box = document.querySelector(`[data-slopes="${rk}"]`);
       if (!box) return;
@@ -3584,7 +3625,7 @@
           </div>
         </div>
       `).join('');
-      box.innerHTML = `<div class="sub-head"><span>🎿 전체 슬로프 · 제원 · 접근 안내</span><small>● 초록 = 오픈 · 누르면 제원·동선</small></div>${rows}`;
+      box.innerHTML = `<div class="sub-head"><span>🎿 전체 슬로프 · 제원 · 접근 안내<em class="slope-sort-tag">경사도순 배치</em></span><small>● 초록 = 오픈 · 누르면 제원·동선</small></div>${rows}`;
     });
   }
 
