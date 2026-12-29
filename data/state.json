@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-29T14:53:35+09:00",
- "checked_at": "2026-12-29T14:53:35+09:00",
+ "updated_at": "2026-12-29T16:20:45+09:00",
+ "checked_at": "2026-12-29T16:20:45+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -249,7 +249,8 @@
    "12907",
    "12927",
    "12946",
-   "12966"
+   "12966",
+   "12967"
   ],
   "jisan": [
    "564",
@@ -340,6 +341,13 @@
    }
   ],
   "elysian": [
+   {
+    "id": "12967",
+    "title": "디어 슬로프 오픈 안내",
+    "date": "2026-12-29",
+    "url": "https://www.elysian.co.kr/customer-notice-details/12967?location=gangchon",
+    "side": false
+   },
    {
     "id": "12966",
     "title": "방갈로 이용 안내",
