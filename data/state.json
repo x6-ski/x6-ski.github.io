@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-30T00:52:13+09:00",
- "checked_at": "2026-12-30T00:52:13+09:00",
+ "updated_at": "2026-12-30T01:51:50+09:00",
+ "checked_at": "2026-12-30T01:51:50+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -52,7 +52,7 @@
     "브라보": "DN",
     "찰리": "",
     "델타": "",
-    "에코": "D",
+    "에코": "N",
     "폭스트롯": ""
    },
    "lifts": {}
@@ -172,19 +172,7 @@
    }
   }
  },
- "pending_diffs": {
-  "alpensia": {
-   "slope:에코": {
-    "kind": "contract",
-    "from": "D",
-    "to": "N",
-    "label": "알펜시아 에코 슬로프",
-    "first_seen": "2026-12-30T00:52:13+09:00",
-    "last_seen": "2026-12-30T00:52:13+09:00",
-    "hits": 1
-   }
-  }
- },
+ "pending_diffs": {},
  "seen_notices": {
   "yongpyong": [
    "1035",
