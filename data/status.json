@@ -1,7 +1,7 @@
 {
  "v": 1,
  "updated_at": "2026-12-29T07:45:17+09:00",
- "checked_at": "2026-12-29T07:45:17+09:00",
+ "checked_at": "2026-12-29T10:49:24+09:00",
  "label": "12/29(화) 07:45",
  "date_label": "12/29",
  "resorts": {
@@ -423,6 +423,15 @@
    },
    "notices": [
     {
+     "id": "948",
+     "title": "26/27 주중 객실 특별 기획전",
+     "date": "2026-12-28",
+     "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=948",
+     "label": "12/28 공지",
+     "ts": "2026-12-28T00:00:00+09:00",
+     "side": true
+    },
+    {
      "id": "947",
      "title": "스노우파크 추가 오픈 안내",
      "date": "2026-12-26",
@@ -514,6 +523,15 @@
     "href": "https://www.elysian.co.kr/about-gangchon/ski"
    },
    "notices": [
+    {
+     "id": "12966",
+     "title": "방갈로 이용 안내",
+     "date": "2026-12-29",
+     "url": "https://www.elysian.co.kr/customer-notice-details/12966?location=gangchon",
+     "label": "12/29 공지",
+     "ts": "2026-12-29T00:00:00+09:00",
+     "side": true
+    },
     {
      "id": "12946",
      "title": "드래곤 슬로프 조기 오픈 안내",

@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-29T07:45:17+09:00",
- "checked_at": "2026-12-29T07:45:17+09:00",
+ "updated_at": "2026-12-29T10:49:24+09:00",
+ "checked_at": "2026-12-29T10:49:24+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -172,7 +172,19 @@
    }
   }
  },
- "pending_diffs": {},
+ "pending_diffs": {
+  "jisan": {
+   "lift:썬키드": {
+    "kind": "contract",
+    "from": "both",
+    "to": "day",
+    "label": "지산 썬키드 리프트",
+    "first_seen": "2026-12-29T10:49:24+09:00",
+    "last_seen": "2026-12-29T10:49:24+09:00",
+    "hits": 1
+   }
+  }
+ },
  "seen_notices": {
   "yongpyong": [
    "1035",
@@ -234,7 +246,8 @@
    "944",
    "945",
    "946",
-   "947"
+   "947",
+   "948"
   ],
   "elysian": [
    "12825",
@@ -247,7 +260,8 @@
    "12906",
    "12907",
    "12927",
-   "12946"
+   "12946",
+   "12966"
   ],
   "jisan": [
    "564",
@@ -309,6 +323,13 @@
   ],
   "wellihilli": [
    {
+    "id": "948",
+    "title": "26/27 주중 객실 특별 기획전",
+    "date": "2026-12-28",
+    "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=948",
+    "side": true
+   },
+   {
     "id": "947",
     "title": "스노우파크 추가 오픈 안내",
     "date": "2026-12-26",
@@ -331,6 +352,13 @@
    }
   ],
   "elysian": [
+   {
+    "id": "12966",
+    "title": "방갈로 이용 안내",
+    "date": "2026-12-29",
+    "url": "https://www.elysian.co.kr/customer-notice-details/12966?location=gangchon",
+    "side": true
+   },
    {
     "id": "12946",
     "title": "드래곤 슬로프 조기 오픈 안내",
