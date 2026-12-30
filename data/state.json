@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-30T09:59:05+09:00",
- "checked_at": "2026-12-30T09:59:05+09:00",
+ "updated_at": "2026-12-30T13:58:01+09:00",
+ "checked_at": "2026-12-30T13:58:01+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -67,7 +67,7 @@
     "아테나 2": "DN",
     "아테나 3": "DN",
     "아테나 3-1": "",
-    "아폴로 1": "",
+    "아폴로 1": "DN",
     "아폴로 2": "",
     "아폴로 3": "",
     "아폴로 4": "",
@@ -199,7 +199,8 @@
    "10762",
    "10772",
    "10806",
-   "10810"
+   "10810",
+   "10841"
   ],
   "high1": [
    "152302",
@@ -251,7 +252,8 @@
    "12927",
    "12946",
    "12966",
-   "12967"
+   "12967",
+   "12969"
   ],
   "jisan": [
    "564",
@@ -273,7 +275,15 @@
     "side": true
    }
   ],
-  "alpensia": [],
+  "alpensia": [
+   {
+    "id": "10841",
+    "title": "[1월 웰니스 프로그램] Within the Nature : 위드인 더 네이처",
+    "date": "2026-12-30",
+    "url": "https://m.alpensia.com/customer/notice/selectBoardArticle.do?bbsId=BBSMSTR_000000000072&nttId=10841",
+    "side": true
+   }
+  ],
   "high1": [
    {
     "id": "163718",
@@ -349,6 +359,13 @@
    }
   ],
   "elysian": [
+   {
+    "id": "12969",
+    "title": "눈썰매장 임시 오픈 안내",
+    "date": "2026-12-30",
+    "url": "https://www.elysian.co.kr/customer-notice-details/12969?location=gangchon",
+    "side": true
+   },
    {
     "id": "12967",
     "title": "디어 슬로프 오픈 안내",
