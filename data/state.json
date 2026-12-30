@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-30T13:58:01+09:00",
- "checked_at": "2026-12-30T13:58:01+09:00",
+ "updated_at": "2026-12-30T16:06:33+09:00",
+ "checked_at": "2026-12-30T16:06:33+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -237,7 +237,8 @@
    "946",
    "947",
    "948",
-   "950"
+   "950",
+   "951"
   ],
   "elysian": [
    "12825",
@@ -322,6 +323,13 @@
    }
   ],
   "wellihilli": [
+   {
+    "id": "951",
+    "title": "1월 1일 신년맞이 떡국 판매 안내",
+    "date": "2026-12-30",
+    "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=951",
+    "side": true
+   },
    {
     "id": "950",
     "title": "12월 31일 야간 특별 연장 운영 안내",
