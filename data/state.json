@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-30T16:06:33+09:00",
- "checked_at": "2026-12-30T16:06:33+09:00",
+ "updated_at": "2026-12-30T17:14:46+09:00",
+ "checked_at": "2026-12-30T17:14:46+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -86,7 +86,7 @@
     "아폴로": "day",
     "제우스": "both",
     "빅토리아": "closed",
-    "헤라": "closed",
+    "헤라": "both",
     "밸리": "both",
     "마운틴": "both",
     "팰리스": "day"
@@ -254,7 +254,8 @@
    "12946",
    "12966",
    "12967",
-   "12969"
+   "12969",
+   "12970"
   ],
   "jisan": [
    "564",
@@ -367,6 +368,13 @@
    }
   ],
   "elysian": [
+   {
+    "id": "12970",
+    "title": "12월 31일 디어 슬로프 이용 제한 안내",
+    "date": "2026-12-30",
+    "url": "https://www.elysian.co.kr/customer-notice-details/12970?location=gangchon",
+    "side": true
+   },
    {
     "id": "12969",
     "title": "눈썰매장 임시 오픈 안내",
