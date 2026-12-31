@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-31T16:09:39+09:00",
- "checked_at": "2026-12-31T16:09:39+09:00",
+ "updated_at": "2026-12-31T17:54:43+09:00",
+ "checked_at": "2026-12-31T17:54:43+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -267,7 +267,8 @@
    "569",
    "570",
    "571",
-   "572"
+   "572",
+   "573"
   ]
  },
  "auto_notices": {
@@ -429,6 +430,13 @@
    }
   ],
   "jisan": [
+   {
+    "id": "573",
+    "title": "7번 슬로프 오픈 안내",
+    "date": "2026-12-31",
+    "url": "https://www.jisanresort.co.kr/w/event/board_view.asp?board_sw=notice&seq=573",
+    "side": false
+   },
    {
     "id": "572",
     "title": "2027 정미년 새해 복 많이 받으세요",
