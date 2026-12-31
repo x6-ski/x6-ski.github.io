@@ -1,7 +1,7 @@
 {
  "v": 1,
  "updated_at": "2026-12-31T11:53:31+09:00",
- "checked_at": "2026-12-31T13:57:34+09:00",
+ "checked_at": "2026-12-31T16:09:39+09:00",
  "label": "12/31(목) 11:53",
  "date_label": "12/31",
  "resorts": {
@@ -441,6 +441,15 @@
     "href": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope"
    },
    "notices": [
+    {
+     "id": "952",
+     "title": "기상 상황에 따른 관광곤돌라 운행 제한 안내",
+     "date": "2026-12-31",
+     "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=952",
+     "label": "12/31 공지",
+     "ts": "2026-12-31T00:00:00+09:00",
+     "side": true
+    },
     {
      "id": "951",
      "title": "1월 1일 신년맞이 떡국 판매 안내",

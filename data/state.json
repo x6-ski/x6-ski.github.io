@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-31T13:57:34+09:00",
- "checked_at": "2026-12-31T13:57:34+09:00",
+ "updated_at": "2026-12-31T16:09:39+09:00",
+ "checked_at": "2026-12-31T16:09:39+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -239,7 +239,8 @@
    "947",
    "948",
    "950",
-   "951"
+   "951",
+   "952"
   ],
   "elysian": [
    "12825",
@@ -333,6 +334,13 @@
    }
   ],
   "wellihilli": [
+   {
+    "id": "952",
+    "title": "기상 상황에 따른 관광곤돌라 운행 제한 안내",
+    "date": "2026-12-31",
+    "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=952",
+    "side": true
+   },
    {
     "id": "951",
     "title": "1월 1일 신년맞이 떡국 판매 안내",
