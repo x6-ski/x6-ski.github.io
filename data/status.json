@@ -1,7 +1,7 @@
 {
  "v": 1,
  "updated_at": "2026-12-31T08:39:54+09:00",
- "checked_at": "2026-12-31T08:39:54+09:00",
+ "checked_at": "2026-12-31T09:57:29+09:00",
  "label": "12/31(목) 08:39",
  "date_label": "12/31",
  "resorts": {
@@ -657,6 +657,15 @@
     "href": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp"
    },
    "notices": [
+    {
+     "id": "572",
+     "title": "2027 정미년 새해 복 많이 받으세요",
+     "date": "2026-12-31",
+     "url": "https://www.jisanresort.co.kr/w/event/board_view.asp?board_sw=notice&seq=572",
+     "label": "12/31 공지",
+     "ts": "2026-12-31T00:00:00+09:00",
+     "side": true
+    },
     {
      "id": "570",
      "title": "스키장 운영 및 할인 안내",
