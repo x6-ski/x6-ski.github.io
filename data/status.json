@@ -1,7 +1,7 @@
 {
  "v": 1,
  "updated_at": "2026-12-31T11:53:31+09:00",
- "checked_at": "2026-12-31T11:53:31+09:00",
+ "checked_at": "2026-12-31T13:57:34+09:00",
  "label": "12/31(목) 11:53",
  "date_label": "12/31",
  "resorts": {
@@ -281,6 +281,15 @@
     "href": "https://www.high1.com/ski/slopeView.do?key=748&mode=p"
    },
    "notices": [
+    {
+     "id": "163882",
+     "title": "리프트&슬로프 탑승시간 조정 안내",
+     "date": "2026-12-31",
+     "url": "https://www.high1.com/www/selectBbsNttView.do?key=611&bbsNo=85&nttNo=163882",
+     "label": "12/31 공지",
+     "ts": "2026-12-31T00:00:00+09:00",
+     "side": true
+    },
     {
      "id": "163718",
      "title": "26/27 스노우월드 1차 오픈 할인 안내",
