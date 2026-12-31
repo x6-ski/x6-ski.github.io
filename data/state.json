@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-31T23:54:48+09:00",
- "checked_at": "2026-12-31T23:54:48+09:00",
+ "updated_at": "2027-01-01T00:50:20+09:00",
+ "checked_at": "2027-01-01T00:50:20+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -168,7 +168,7 @@
     "뉴오렌지": "both",
     "블루": "both",
     "실버": "closed",
-    "썬키드": "day"
+    "썬키드": "both"
    }
   }
  },
@@ -499,8 +499,5 @@
    "error": null
   }
  },
- "errors": {
-  "yongpyong": "stale 전환 보류: 기존 정상 상태 유지",
-  "jisan": "stale 전환 보류: 기존 정상 상태 유지"
- }
+ "errors": {}
 }
