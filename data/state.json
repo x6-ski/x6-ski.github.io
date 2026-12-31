@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2026-12-31T17:54:43+09:00",
- "checked_at": "2026-12-31T17:54:43+09:00",
+ "updated_at": "2026-12-31T23:54:48+09:00",
+ "checked_at": "2026-12-31T23:54:48+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -499,5 +499,8 @@
    "error": null
   }
  },
- "errors": {}
+ "errors": {
+  "yongpyong": "stale 전환 보류: 기존 정상 상태 유지",
+  "jisan": "stale 전환 보류: 기존 정상 상태 유지"
+ }
 }
