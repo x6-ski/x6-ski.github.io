@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2027-01-01T00:50:20+09:00",
- "checked_at": "2027-01-01T00:50:20+09:00",
+ "updated_at": "2027-01-01T04:45:59+09:00",
+ "checked_at": "2027-01-01T04:45:59+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -494,9 +494,9 @@
    "error": null
   },
   "jisan": {
-   "ok": true,
-   "http": 200,
-   "error": null
+   "ok": false,
+   "http": null,
+   "error": "HTTPError: HTTP Error 404: "
   }
  },
  "errors": {}
