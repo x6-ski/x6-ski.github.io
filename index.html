@@ -73,8 +73,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>X6+ 스키장 웹캠 &amp; 날씨</title>
-<meta name="x6-update-id" content="2026-12-31T15:39:00+09:00">
-<meta name="x6-update-note" content="하이원 1월 1일 리프트와 케이블카 탑승시간 조정 공지를 반영했어요.">
+<meta name="x6-update-id" content="2026-12-31T17:23:20+09:00">
+<meta name="x6-update-note" content="웹캠 아래 슬로프와 운영시간 줄을 분리하고 6곳 포맷을 통일했어요.">
 <style>
   :root {
     --bg: #101214;
@@ -400,7 +400,7 @@
     margin-bottom: 8px;
   }
   .slope-bar strong { color: inherit; font-weight: inherit; }
-  /* 캠 아래 오픈 현황: 슬로프 / 리프트 / 오픈 예정 각 줄 — status.json 갱신은 .slope-main 안만 바꾼다 */
+  /* 캠 아래 오픈 현황: 슬로프 / 리프트 / 운영 / 오픈 예정 각 줄 — status.json 갱신은 .slope-main 안만 바꾼다 */
   .slope-main { display: flex; flex-direction: column; }
   .slope-row, .slope-upcoming { display: flex; align-items: flex-start; gap: 8px; }
   .slope-main .slope-row + .slope-row,
@@ -1748,8 +1748,9 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>주간 9면, 야간 8면</strong> (주간 옐로우, 뉴옐로우, 핑크, 메가그린, 레드파라다이스, 뉴레드, 레드, 골드파라다이스, 골드밸리 / 야간 골드파라다이스 제외 8면) 08:30~16:30, 18:00~22:00</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>주간 9면, 야간 8면</strong> (주간 옐로우, 뉴옐로우, 핑크, 메가그린, 레드파라다이스, 뉴레드, 레드, 골드파라다이스, 골드밸리 / 야간 골드파라다이스 제외 8면)</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 7기(골드·브릿지·레드·핑크·옐로우·뉴그린·블루), 주간 3기(뉴레드·뉴옐로우·그린) · 발왕산 관광케이블카 주간</span></div>
+              <div class="slope-row"><span class="slope-lbl">운영</span><span class="slope-val" data-slope-val="hours">주간 08:30~16:30 / 야간 18:00~22:00 / 정설 16:30~18:00</span></div>
             </div>
           </div>
           <div class="action-links">
@@ -1781,8 +1782,9 @@
           </div>
           <div class="slope-bar" data-slope-extra="알파-브라보 브릿지">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>2면 주·야간</strong> (알파·브라보) · 09:00~17:00·18:30~21:30 · 알파-브라보 브릿지</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>2면 주·야간</strong> (알파·브라보) · 알파-브라보 브릿지</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">1호기 주·야간 · 2호기 운행 (공지 10810)</span></div>
+              <div class="slope-row"><span class="slope-lbl">운영</span><span class="slope-val" data-slope-val="hours">주간 09:00~17:00 / 야간 18:30~21:30 / 정설 17:00~18:30</span></div>
             </div>
           </div>
           <div class="action-links">
@@ -1813,10 +1815,11 @@
               <button class="live-btn on" type="button" data-live-toggle>● LIVE 갱신</button>
             </div>
           </div>
-          <div class="slope-bar" data-hours="주간 09:00~16:00·야간 18:00~22:00">
+          <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>주간 5면</strong> (제우스 3·제우스 3-1·아테나 2·아테나 3·아폴로 Ⅵ) · <strong>야간 4면</strong> (아폴로 Ⅵ 제외) · 주간 09:00~16:00·야간 18:00~22:00</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>주간 5면</strong> (제우스 3·제우스 3-1·아테나 2·아테나 3·아폴로 Ⅵ) · <strong>야간 4면</strong> (아폴로 Ⅵ 제외)</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 아테나·제우스, 주간 아폴로 · 운탄고도 주·야간 밸리·마운틴, 주간 팰리스</span></div>
+              <div class="slope-row"><span class="slope-lbl">운영</span><span class="slope-val" data-slope-val="hours">주간 09:00~16:00 / 야간 18:00~22:00 / 정설 16:00~18:00</span></div>
             </div>
           </div>
           <div class="action-links">
@@ -1848,8 +1851,9 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>4면 주·야간</strong> (델타1(D1)·브라보2(B2)·델타+(D+)·챌린지5(C5)) · 09:00~16:30·18:30~22:00 · 눈썰매장 10:00~18:00</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>4면 주·야간</strong> (델타1(D1)·브라보2(B2)·델타+(D+)·챌린지5(C5))</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 델타·브라보·패밀리·챌린지</span></div>
+              <div class="slope-row"><span class="slope-lbl">운영</span><span class="slope-val" data-slope-val="hours">주간 09:00~16:30 / 야간 18:30~22:00 / 정설 16:30~18:30 (눈썰매장 10:00~18:00)</span></div>
             </div>
           </div>
           <div class="action-links">
@@ -1881,8 +1885,9 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>3면 주·야간</strong> (팬더·래빗·드래곤) · 09:00~17:00·18:30~23:00 · 심야 09:00~익일 02:00 · 정설 17:00~18:30</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>3면 주·야간</strong> (팬더·래빗·드래곤)</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 A1·A·B·C</span></div>
+              <div class="slope-row"><span class="slope-lbl">운영</span><span class="slope-val" data-slope-val="hours">주간 09:00~17:00 / 야간 18:30~23:00 / 정설 17:00~18:30</span></div>
             </div>
           </div>
           <div class="action-links">
@@ -1912,8 +1917,9 @@
           </div>
           <div class="slope-bar">
             <div class="slope-main">
-              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>4면 주·야간</strong> (1-1번·1번·2번·뉴오렌지) · 09:00~23:00</span></div>
+              <div class="slope-row"><span class="slope-lbl">슬로프</span><span class="slope-val" data-slope-val="slopes"><strong>4면 주·야간</strong> (1-1번·1번·2번·뉴오렌지)</span></div>
               <div class="slope-row"><span class="slope-lbl">리프트</span><span class="slope-val" data-slope-val="lifts">주·야간 레몬·오렌지·뉴오렌지·썬키드</span></div>
+              <div class="slope-row"><span class="slope-lbl">운영</span><span class="slope-val" data-slope-val="hours">주간 09:00~17:00 / 야간 18:30~23:00 / 정설 17:00~18:30 (심야 ~02:00)</span></div>
             </div>
           </div>
           <div class="action-links">
@@ -5216,8 +5222,11 @@
 
     /* ---------- 캠 아래 오픈 현황 3줄(.slope-bar) 갱신 ----------
        .slope-main 안의 '슬로프'·'리프트' 줄만 바꾸고 '오픈 예정'(.slope-upcoming)은 건드리지 않는다.
-       슬로프 줄의 오픈 슬로프 이름은 rs.slopes(day/night true)에서 직접 만든다. */
+       슬로프 줄의 오픈 슬로프 이름은 rs.slopes(day/night true)에서 직접 만든다.
+       '운영' 줄(data-slope-val="hours")은 정적 HTML의 통일 문구를 그대로 두고 여기서는 건드리지 않는다. */
     var LIFT_SEG_RE = /(리프트|운탄고도|케이블카)/;
+    /* 시간·운영·정설·부대시설 시간 항목은 '운영' 줄로 분리했으므로 슬로프 줄에 다시 붙이지 않는다 */
+    var TIME_EXTRA_RE = /(야간|주간|심야|정설|눈썰매장|\d{1,2}:\d{2}\s*~)/;
 
     function plainText(html) {
       return String(html == null ? '' : html).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
@@ -5235,15 +5244,6 @@
       }
       if (buf.trim()) out.push(buf.trim());
       return out;
-    }
-
-    function hoursOf(text) {
-      var out = [], m, re = /(\d{1,2}:\d{2})\s*~\s*(?:익일\s*)?(\d{1,2}:\d{2})/g;
-      while ((m = re.exec(String(text || '')))) {
-        var h = m[0].replace(/\s+/g, '');
-        if (out.indexOf(h) < 0) out.push(h);
-      }
-      return out.join('·');
     }
 
     /* 웰리힐리파크 슬로프 표시용 한글 이름 — data/status.json 의 slopes 키(영문 코드)는 그대로 두고 화면에만 쓴다 */
@@ -5294,18 +5294,15 @@
     function updateSlopeBar(bar, rs, rk) {
       if (rs.stale) return;   // 오늘 현황표가 아닌 리조트(개창 전 지산 등)는 정적 HTML 그대로 둔다
       var segs = rs.bar_html ? barSegments(rs.bar_html) : [];
-      var hourTxt = hoursOf(segs[0] || '');
-      if (!hourTxt && bar.getAttribute) hourTxt = bar.getAttribute('data-hours') || '';
       var lifts = [], extras = [];
       for (var i = 1; i < segs.length; i++) {
         if (LIFT_SEG_RE.test(segs[i])) lifts.push(segs[i].replace(/^리프트\s+/, ''));
-        else extras.push(segs[i]);
+        else if (!TIME_EXTRA_RE.test(segs[i])) extras.push(segs[i]);
       }
       var slopeVal = bar.querySelector('[data-slope-val="slopes"]');
       if (slopeVal && rs.slopes && Object.keys(rs.slopes).length) {
         var html = slopeSummary(rs.slopes, rk);
         if (html) {
-          if (hourTxt && html.indexOf('오픈 슬로프 없음') < 0) html += ' · ' + hourTxt;
           var extraNote = bar.getAttribute ? (bar.getAttribute('data-slope-extra') || '') : '';
           var tail = extras.slice();
           if (extraNote) tail.push(extraNote);
