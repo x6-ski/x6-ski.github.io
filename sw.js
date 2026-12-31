@@ -24,7 +24,7 @@
  *    같은 출처의 다른 앱 캐시는 건드리지 않는다.
  */
 
-const CACHE = 'x6-ski-v13';
+const CACHE = 'x6-ski-v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const SHELL_KEY = './index.html';
 const SCOPE_PATH = new URL('./', self.location.href).pathname;   // '/' 또는 '/x6-ski/'
