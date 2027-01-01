@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2027-01-02T00:50:43+09:00",
- "checked_at": "2027-01-02T00:50:43+09:00",
+ "updated_at": "2027-01-02T08:37:17+09:00",
+ "checked_at": "2027-01-02T08:37:17+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -172,7 +172,55 @@
    }
   }
  },
- "pending_diffs": {},
+ "pending_diffs": {
+  "yongpyong": {
+   "slope:레인보우파라다이스": {
+    "kind": "contract",
+    "from": "D",
+    "to": "",
+    "label": "용평 레인보우파라다이스 슬로프",
+    "first_seen": "2027-01-02T08:37:17+09:00",
+    "last_seen": "2027-01-02T08:37:17+09:00",
+    "hits": 1
+   },
+   "lift:뉴레드": {
+    "kind": "contract",
+    "from": "both",
+    "to": "day",
+    "label": "용평 뉴레드 리프트",
+    "first_seen": "2027-01-02T08:37:17+09:00",
+    "last_seen": "2027-01-02T08:37:17+09:00",
+    "hits": 1
+   },
+   "lift:뉴옐로우": {
+    "kind": "contract",
+    "from": "both",
+    "to": "day",
+    "label": "용평 뉴옐로우 리프트",
+    "first_seen": "2027-01-02T08:37:17+09:00",
+    "last_seen": "2027-01-02T08:37:17+09:00",
+    "hits": 1
+   },
+   "lift:그린": {
+    "kind": "contract",
+    "from": "both",
+    "to": "day",
+    "label": "용평 그린 리프트",
+    "first_seen": "2027-01-02T08:37:17+09:00",
+    "last_seen": "2027-01-02T08:37:17+09:00",
+    "hits": 1
+   },
+   "lift:발왕산케이블카": {
+    "kind": "contract",
+    "from": "day",
+    "to": "closed",
+    "label": "용평 발왕산케이블카 리프트",
+    "first_seen": "2027-01-02T08:37:17+09:00",
+    "last_seen": "2027-01-02T08:37:17+09:00",
+    "hits": 1
+   }
+  }
+ },
  "seen_notices": {
   "yongpyong": [
    "1035",
