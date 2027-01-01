@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2027-01-01T08:38:17+09:00",
- "checked_at": "2027-01-01T08:38:17+09:00",
+ "updated_at": "2027-01-01T10:04:54+09:00",
+ "checked_at": "2027-01-01T10:04:54+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -240,7 +240,8 @@
    "948",
    "950",
    "951",
-   "952"
+   "952",
+   "953"
   ],
   "elysian": [
    "12825",
@@ -335,6 +336,13 @@
    }
   ],
   "wellihilli": [
+   {
+    "id": "953",
+    "title": "2027년 새해복 많이 받으세요",
+    "date": "2027-01-01",
+    "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=953",
+    "side": true
+   },
    {
     "id": "952",
     "title": "기상 상황에 따른 관광곤돌라 운행 제한 안내",
@@ -494,9 +502,9 @@
    "error": null
   },
   "jisan": {
-   "ok": false,
-   "http": null,
-   "error": "HTTPError: HTTP Error 404: "
+   "ok": true,
+   "http": 200,
+   "error": null
   }
  },
  "errors": {}

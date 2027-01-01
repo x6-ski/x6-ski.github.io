@@ -1,7 +1,7 @@
 {
  "v": 1,
  "updated_at": "2027-01-01T08:38:17+09:00",
- "checked_at": "2027-01-01T08:38:17+09:00",
+ "checked_at": "2027-01-01T10:04:54+09:00",
  "label": "1/1(금) 08:38",
  "date_label": "1/1",
  "resorts": {
@@ -442,6 +442,15 @@
    },
    "notices": [
     {
+     "id": "953",
+     "title": "2027년 새해복 많이 받으세요",
+     "date": "2027-01-01",
+     "url": "https://www.wellihillipark.com/home/customer/notice/detail?seq=953",
+     "label": "1/1 공지",
+     "ts": "2027-01-01T00:00:00+09:00",
+     "side": true
+    },
+    {
      "id": "952",
      "title": "기상 상황에 따른 관광곤돌라 운행 제한 안내",
      "date": "2026-12-31",
@@ -750,9 +759,9 @@
    "error": null
   },
   "jisan": {
-   "ok": false,
-   "http": null,
-   "error": "HTTPError: HTTP Error 404: "
+   "ok": true,
+   "http": 200,
+   "error": null
   }
  },
  "last_changes": {
