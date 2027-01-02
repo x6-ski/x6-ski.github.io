@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2027-01-02T09:57:34+09:00",
- "checked_at": "2027-01-02T09:57:34+09:00",
+ "updated_at": "2027-01-02T10:56:52+09:00",
+ "checked_at": "2027-01-02T10:56:52+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -52,7 +52,7 @@
     "브라보": "DN",
     "찰리": "",
     "델타": "DN",
-    "에코": "N",
+    "에코": "D",
     "폭스트롯": ""
    },
    "lifts": {}
@@ -173,14 +173,23 @@
   }
  },
  "pending_diffs": {
-  "alpensia": {
-   "slope:에코": {
+  "high1": {
+   "lift:마운틴": {
     "kind": "contract",
-    "from": "N",
-    "to": "D",
-    "label": "알펜시아 에코 슬로프",
-    "first_seen": "2027-01-02T09:57:34+09:00",
-    "last_seen": "2027-01-02T09:57:34+09:00",
+    "from": "both",
+    "to": "closed",
+    "label": "하이원 마운틴 리프트",
+    "first_seen": "2027-01-02T10:56:52+09:00",
+    "last_seen": "2027-01-02T10:56:52+09:00",
+    "hits": 1
+   },
+   "lift:팰리스": {
+    "kind": "contract",
+    "from": "day",
+    "to": "closed",
+    "label": "하이원 팰리스 리프트",
+    "first_seen": "2027-01-02T10:56:52+09:00",
+    "last_seen": "2027-01-02T10:56:52+09:00",
     "hits": 1
    }
   }
