@@ -1,7 +1,7 @@
 {
  "v": 1,
- "updated_at": "2027-01-02T10:56:52+09:00",
- "checked_at": "2027-01-02T10:56:52+09:00",
+ "updated_at": "2027-01-02T11:49:21+09:00",
+ "checked_at": "2027-01-02T11:49:21+09:00",
  "snapshot": {
   "yongpyong": {
    "stale": false,
@@ -88,8 +88,8 @@
     "빅토리아": "closed",
     "헤라": "both",
     "밸리": "both",
-    "마운틴": "both",
-    "팰리스": "day"
+    "마운틴": "closed",
+    "팰리스": "closed"
    }
   },
   "wellihilli": {
@@ -172,28 +172,7 @@
    }
   }
  },
- "pending_diffs": {
-  "high1": {
-   "lift:마운틴": {
-    "kind": "contract",
-    "from": "both",
-    "to": "closed",
-    "label": "하이원 마운틴 리프트",
-    "first_seen": "2027-01-02T10:56:52+09:00",
-    "last_seen": "2027-01-02T10:56:52+09:00",
-    "hits": 1
-   },
-   "lift:팰리스": {
-    "kind": "contract",
-    "from": "day",
-    "to": "closed",
-    "label": "하이원 팰리스 리프트",
-    "first_seen": "2027-01-02T10:56:52+09:00",
-    "last_seen": "2027-01-02T10:56:52+09:00",
-    "hits": 1
-   }
-  }
- },
+ "pending_diffs": {},
  "seen_notices": {
   "yongpyong": [
    "1035",
